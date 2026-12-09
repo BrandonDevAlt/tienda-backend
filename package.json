@@ -12,6 +12,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.build.json",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:migrate:run": "node dist/shared/database/migrate.js",
+    "db:migrate:prod": "bun dist/shared/database/migrate.js",
     "db:seed": "tsx src/shared/database/seed.ts",
     "openapi:export": "nest build && node dist/shared/scripts/export-openapi.js",
     "db:studio": "drizzle-kit studio",
