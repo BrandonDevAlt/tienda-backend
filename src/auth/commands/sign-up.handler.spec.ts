@@ -1,4 +1,7 @@
-import { EmailVerificationService, PasswordHasher } from '@nestjs/authentication';
+import {
+  EmailVerificationService,
+  PasswordHasher,
+} from '@nestjs/authentication';
 import { RegistrationEmailAlreadyExistsError } from '../../contracts/ports/business-registration.port.js';
 import type { BusinessRegistrationPort } from '../../contracts/ports/business-registration.port.js';
 import { SignUpCommand } from './sign-up.command.js';
@@ -58,9 +61,9 @@ describe('SignUpHandler', () => {
 
   it('does not send verification when the email already belongs to a user', async () => {
     const registration: BusinessRegistrationPort = {
-      register: vi.fn().mockRejectedValue(
-        new RegistrationEmailAlreadyExistsError(),
-      ),
+      register: vi
+        .fn()
+        .mockRejectedValue(new RegistrationEmailAlreadyExistsError()),
     };
     const sendVerification = vi.fn();
     const passwordHasher: Pick<PasswordHasher, 'hash'> = {

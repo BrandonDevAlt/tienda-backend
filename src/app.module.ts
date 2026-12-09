@@ -59,7 +59,13 @@ import { RequestIdMiddleware } from './common/middleware/request-id.middleware.j
               .map((origin) => origin.trim())
               .filter(Boolean),
           },
-          refreshToken: false as const,
+          accessToken: {
+            key: config.getOrThrow<string>('JWT_SECRET'),
+            ttl: config.getOrThrow<Env['JWT_ACCESS_TTL']>('JWT_ACCESS_TTL'),
+          },
+          refreshToken: {
+            ttl: config.getOrThrow<Env['JWT_REFRESH_TTL']>('JWT_REFRESH_TTL'),
+          },
           emailVerification: { url: `${appUrl}/verify-email` },
           passwordReset: { url: `${appUrl}/reset-password` },
         };

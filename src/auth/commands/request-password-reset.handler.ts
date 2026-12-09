@@ -4,9 +4,7 @@ import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { RequestPasswordResetCommand } from './request-password-reset.command.js';
 
 @CommandHandler(RequestPasswordResetCommand)
-export class RequestPasswordResetHandler
-  implements ICommandHandler<RequestPasswordResetCommand>
-{
+export class RequestPasswordResetHandler implements ICommandHandler<RequestPasswordResetCommand> {
   constructor(
     @Inject(PasswordResetService)
     private readonly passwordReset: Pick<PasswordResetService, 'request'>,

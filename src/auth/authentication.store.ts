@@ -3,14 +3,23 @@ import {
   AuthenticationStorage,
   type EmailTokenRecord,
   type EmailTokenStore,
+  type RefreshTokenRecord,
+  type RefreshTokenStore,
   type SessionRecord,
   type SessionStore,
 } from '@nestjs/authentication';
-import { and, asc, eq, inArray, lte, lt } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, lte, lt } from 'drizzle-orm';
 import type { Database } from '../database/database.js';
-import { emailTokens, sessions, users } from '../database/schema/index.js';
+import {
+  emailTokens,
+  refreshTokens,
+  revokedRefreshTokenFamilies,
+  sessions,
+  users,
+} from '../database/schema/index.js';
 
 const MAX_EMAIL_TOKENS_PER_USER_AND_PURPOSE = 5;
+const REVOKED_FAMILY_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
 function mapSessionRecord(row: typeof sessions.$inferSelect): SessionRecord {
   return {
@@ -21,6 +30,21 @@ function mapSessionRecord(row: typeof sessions.$inferSelect): SessionRecord {
     lastActiveAt: row.lastActiveAt,
     ...(row.mfa ? { mfa: row.mfa } : {}),
     ...(row.metadata ? { metadata: row.metadata } : {}),
+  };
+}
+
+function mapRefreshTokenRecord(
+  row: typeof refreshTokens.$inferSelect,
+): RefreshTokenRecord {
+  return {
+    id: row.id,
+    familyId: row.familyId,
+    userId: row.userId,
+    createdAt: row.createdAt,
+    expiresAt: row.expiresAt,
+    familyExpiresAt: row.familyExpiresAt,
+    ...(row.usedAt ? { usedAt: row.usedAt } : {}),
+    ...(row.claims ? { claims: row.claims } : {}),
   };
 }
 
@@ -39,13 +63,17 @@ function mapEmailTokenRecord(
 }
 
 export class DrizzleAuthenticationStore
-  implements SessionStore, EmailTokenStore
+  implements SessionStore, EmailTokenStore, RefreshTokenStore
 {
   constructor(
     @InjectDrizzle() private readonly database: Database,
     storage: AuthenticationStorage,
   ) {
-    storage.registerSource({ sessions: this, emailTokens: this });
+    storage.registerSource({
+      sessions: this,
+      emailTokens: this,
+      refreshTokens: this,
+    });
   }
 
   async getSession(id: string): Promise<SessionRecord | undefined> {
@@ -136,14 +164,12 @@ export class DrizzleAuthenticationStore
         .orderBy(asc(emailTokens.expiresAt), asc(emailTokens.createdAt));
       const excess = tokens.length - MAX_EMAIL_TOKENS_PER_USER_AND_PURPOSE;
       if (excess > 0) {
-        await transaction
-          .delete(emailTokens)
-          .where(
-            inArray(
-              emailTokens.id,
-              tokens.slice(0, excess).map((token) => token.id),
-            ),
-          );
+        await transaction.delete(emailTokens).where(
+          inArray(
+            emailTokens.id,
+            tokens.slice(0, excess).map((token) => token.id),
+          ),
+        );
       }
     });
   }
@@ -169,5 +195,92 @@ export class DrizzleAuthenticationStore
       .where(
         and(eq(emailTokens.userId, userId), eq(emailTokens.purpose, purpose)),
       );
+  }
+
+  async getRefreshToken(id: string): Promise<RefreshTokenRecord | undefined> {
+    const [row] = await this.database
+      .select()
+      .from(refreshTokens)
+      .where(eq(refreshTokens.id, id))
+      .limit(1);
+
+    return row ? mapRefreshTokenRecord(row) : undefined;
+  }
+
+  async saveRefreshToken(record: RefreshTokenRecord): Promise<void> {
+    await this.database.transaction(async (transaction) => {
+      await transaction
+        .delete(refreshTokens)
+        .where(lt(refreshTokens.familyExpiresAt, record.createdAt));
+      await transaction
+        .delete(revokedRefreshTokenFamilies)
+        .where(
+          lt(
+            revokedRefreshTokenFamilies.revokedAt,
+            new Date(record.createdAt.getTime() - REVOKED_FAMILY_RETENTION_MS),
+          ),
+        );
+      await transaction.insert(refreshTokens).values({
+        id: record.id,
+        familyId: record.familyId,
+        userId: record.userId,
+        createdAt: record.createdAt,
+        expiresAt: record.expiresAt,
+        familyExpiresAt: record.familyExpiresAt,
+        ...(record.usedAt ? { usedAt: record.usedAt } : {}),
+        ...(record.claims ? { claims: record.claims } : {}),
+      });
+    });
+  }
+
+  async markRefreshTokenUsed(id: string, at: Date): Promise<boolean> {
+    const updated = await this.database
+      .update(refreshTokens)
+      .set({ usedAt: at })
+      .where(and(eq(refreshTokens.id, id), isNull(refreshTokens.usedAt)))
+      .returning({ id: refreshTokens.id });
+
+    return updated.length > 0;
+  }
+
+  async revokeRefreshTokenFamily(familyId: string): Promise<void> {
+    await this.database.transaction(async (transaction) => {
+      await transaction
+        .insert(revokedRefreshTokenFamilies)
+        .values({ familyId })
+        .onConflictDoNothing();
+      await transaction
+        .delete(refreshTokens)
+        .where(eq(refreshTokens.familyId, familyId));
+    });
+  }
+
+  async isRefreshTokenFamilyRevoked(familyId: string): Promise<boolean> {
+    const [row] = await this.database
+      .select({ familyId: revokedRefreshTokenFamilies.familyId })
+      .from(revokedRefreshTokenFamilies)
+      .where(eq(revokedRefreshTokenFamilies.familyId, familyId))
+      .limit(1);
+
+    return row !== undefined;
+  }
+
+  async revokeUserRefreshTokens(userId: string): Promise<void> {
+    await this.database.transaction(async (transaction) => {
+      const families = await transaction
+        .selectDistinct({ familyId: refreshTokens.familyId })
+        .from(refreshTokens)
+        .where(eq(refreshTokens.userId, userId));
+
+      if (families.length > 0) {
+        await transaction
+          .insert(revokedRefreshTokenFamilies)
+          .values(families)
+          .onConflictDoNothing();
+      }
+      await transaction
+        .delete(refreshTokens)
+        .where(eq(refreshTokens.userId, userId));
+    });
   }
 }

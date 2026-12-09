@@ -4,9 +4,7 @@ import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { SendVerificationCommand } from './send-verification.command.js';
 
 @CommandHandler(SendVerificationCommand)
-export class SendVerificationHandler
-  implements ICommandHandler<SendVerificationCommand>
-{
+export class SendVerificationHandler implements ICommandHandler<SendVerificationCommand> {
   constructor(
     @Inject(EmailVerificationService)
     private readonly emailVerification: Pick<EmailVerificationService, 'send'>,

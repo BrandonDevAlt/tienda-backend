@@ -8,9 +8,7 @@ import { USER_PORT, type UserPort } from '../../contracts/ports/user.port.js';
 import { SwitchTenantCommand } from './switch-tenant.command.js';
 
 @CommandHandler(SwitchTenantCommand)
-export class SwitchTenantHandler
-  implements ICommandHandler<SwitchTenantCommand>
-{
+export class SwitchTenantHandler implements ICommandHandler<SwitchTenantCommand> {
   constructor(
     @Inject(USER_PORT) private readonly users: UserPort,
     @Inject(TENANT_CONTEXT_PORT)

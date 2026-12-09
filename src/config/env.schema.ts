@@ -25,7 +25,7 @@ export const envSchema = z
     AUTH_SESSION_ABSOLUTE_TTL: duration.default('14d'),
     AUTH_SESSION_IDLE_TTL: duration.default('3d'),
     AUTH_COOKIE_SAMESITE: z.enum(['lax', 'none', 'strict']).default('lax'),
-    JWT_SECRET: z.string().min(32).optional(),
+    JWT_SECRET: z.string().min(32),
     JWT_ACCESS_TTL: duration.default('15m'),
     JWT_REFRESH_TTL: duration.default('7d'),
     COOKIE_SECURE: booleanFromEnv,
@@ -44,14 +44,6 @@ export const envSchema = z
         code: 'custom',
         message: 'COOKIE_SECURE must be true in production',
         path: ['COOKIE_SECURE'],
-      });
-    }
-
-    if (env.NODE_ENV === 'production' && !env.JWT_SECRET) {
-      context.addIssue({
-        code: 'custom',
-        message: 'JWT_SECRET is required in production',
-        path: ['JWT_SECRET'],
       });
     }
 

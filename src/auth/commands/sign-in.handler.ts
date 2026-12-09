@@ -3,10 +3,7 @@ import {
   Inject,
   UnauthorizedException,
 } from '@nestjs/common';
-import {
-  PasswordHasher,
-  SignInService,
-} from '@nestjs/authentication';
+import { PasswordHasher, SignInService } from '@nestjs/authentication';
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { USER_PORT, type UserPort } from '../../contracts/ports/user.port.js';
 import { SignInCommand } from './sign-in.command.js';

@@ -4,10 +4,7 @@ import {
   EmailVerificationHandler,
   type EmailVerificationLink,
 } from '@nestjs/authentication';
-import {
-  MAIL_PORT,
-  type MailPort,
-} from '../contracts/ports/mail.port.js';
+import { MAIL_PORT, type MailPort } from '../contracts/ports/mail.port.js';
 import { USER_PORT, type UserPort } from '../contracts/ports/user.port.js';
 
 @Injectable()
