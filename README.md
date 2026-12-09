@@ -32,3 +32,21 @@ bun run build
 ```
 
 `test:e2e` requiere PostgreSQL ejecutándose. El lockfile canónico del repositorio es `pnpm-lock.yaml`; `bun.lock` se usa solo para desarrollo local y no se versiona.
+
+## Docker
+
+Imagen basada en `oven/bun` (multi-stage: compila con SWC y deja solo dependencias de producción).
+
+```bash
+docker build -t tienda-backend .
+
+# 1) Aplicar migraciones (sin drizzle-kit; usa el migrador de Drizzle)
+docker run --rm --env-file .env tienda-backend bun run db:migrate:prod
+
+# 2) Arrancar la API
+docker run -d -p 3000:3000 --env-file .env tienda-backend
+```
+
+- `src/shared/database/migrate.ts` aplica `drizzle/migrations` con el mismo journal que `drizzle.config.ts` (`drizzle.migrations`); es idempotente. Localmente: `bun run build && bun run db:migrate:run`.
+- Con `NODE_ENV=production` (la imagen lo fija) la app exige `COOKIE_SECURE=true`, `THROTTLE_ENABLED=true`, `MAIL_PROVIDER` distinto de `log` y `JWT_SECRET` de 32+ caracteres.
+- `bun.lock` no se versiona, así que la imagen resuelve dependencias con `bun install` al construir.
