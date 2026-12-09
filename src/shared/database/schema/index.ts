@@ -7,3 +7,4 @@ export * from './catalog.js';
 export * from './sales.js';
 export * from './production.js';
 export * from './distribution.js';
+export * from './finance.js';

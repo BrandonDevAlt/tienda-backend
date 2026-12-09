@@ -14,7 +14,7 @@ import {
   productionOrders,
   variantRecipes,
 } from '../../shared/database/schema/index.js';
-import type { RecipeLine } from './production.rules.js';
+import { consumptionCost, type RecipeLine } from './production.rules.js';
 import type { ListProductionOrdersFilter } from './production.schemas.js';
 
 export type Executor = Database | DatabaseTransaction;
@@ -47,7 +47,11 @@ export interface ProductionOrderDetail extends ProductionOrderView {
     materialName: string;
     unit: string;
     quantity: number;
+    unitCostCents: number;
+    costCents: number;
   }[];
+  /** Raw material consumed, at the cost recorded when the order started. */
+  materialCostCents: number;
 }
 
 const orderColumns = {
@@ -131,6 +135,22 @@ export class ProductionRepository {
       );
 
     return new Set(rows.map((row) => row.id));
+  }
+
+  async materialCosts(
+    db: Executor,
+    tenantId: string,
+    ids: string[],
+  ): Promise<Map<string, number>> {
+    if (ids.length === 0) {
+      return new Map();
+    }
+    const rows = await db
+      .select({ id: materials.id, cost: materials.unitCostCents })
+      .from(materials)
+      .where(and(eq(materials.tenantId, tenantId), inArray(materials.id, ids)));
+
+    return new Map(rows.map((row) => [row.id, row.cost]));
   }
 
   async materialNames(
@@ -274,12 +294,15 @@ export class ProductionRepository {
     productionOrderId: string,
     items: { variantId: string; quantity: number }[],
   ): Promise<void> {
+    // Rows of one statement share `created_at`; a 1 ms step keeps the order they were sent in.
+    const base = Date.now();
     await db.insert(productionOrderItems).values(
-      items.map((item) => ({
+      items.map((item, index) => ({
         tenantId,
         productionOrderId,
         variantId: item.variantId,
         quantityPlanned: item.quantity,
+        createdAt: new Date(base + index),
       })),
     );
   }
@@ -349,7 +372,12 @@ export class ProductionRepository {
     db: Executor,
     tenantId: string,
     productionOrderId: string,
-    rows: { materialId: string; quantity: number; movementId: string }[],
+    rows: {
+      materialId: string;
+      quantity: number;
+      movementId: string;
+      unitCostCents: number;
+    }[],
   ): Promise<void> {
     if (rows.length === 0) {
       return;
@@ -361,6 +389,7 @@ export class ProductionRepository {
         materialId: row.materialId,
         quantity: row.quantity,
         materialMovementId: row.movementId,
+        unitCostCents: row.unitCostCents,
       })),
     );
   }
@@ -491,6 +520,7 @@ export class ProductionRepository {
           materialName: materials.name,
           unit: materials.unit,
           quantity: productionConsumptions.quantity,
+          unitCostCents: productionConsumptions.unitCostCents,
         })
         .from(productionConsumptions)
         .innerJoin(
@@ -509,6 +539,11 @@ export class ProductionRepository {
         .orderBy(asc(materials.name)),
     ]);
 
+    const costed = consumptions.map((row) => ({
+      ...row,
+      costCents: consumptionCost(row.quantity, row.unitCostCents),
+    }));
+
     return {
       ...order,
       items: items.map((item) => ({
@@ -519,7 +554,8 @@ export class ProductionRepository {
         quantityProduced: item.quantityProduced,
         quantityDefective: item.quantityDefective,
       })),
-      consumptions,
+      consumptions: costed,
+      materialCostCents: costed.reduce((sum, row) => sum + row.costCents, 0),
     };
   }
 }

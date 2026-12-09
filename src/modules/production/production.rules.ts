@@ -69,3 +69,11 @@ export function checkCompletion(
 export function productionReference(id: string): string {
   return `OP-${id.slice(0, 8).toUpperCase()}`;
 }
+
+/** Cost in whole cents of a material quantity (quantities carry 3 decimals). */
+export function consumptionCost(
+  quantity: number,
+  unitCostCents: number,
+): number {
+  return Math.round(quantity * unitCostCents);
+}

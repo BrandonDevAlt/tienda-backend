@@ -177,11 +177,19 @@ export class StartProductionHandler implements ICommandHandler<StartProductionCo
             `No hay stock suficiente de ${names.get(result.materialId) ?? 'un material'} en la sede`,
           );
         }
+        const costs = await this.repository.materialCosts(
+          transaction,
+          tenantId,
+          result.movements.map((movement) => movement.materialId),
+        );
         await this.repository.insertConsumptions(
           transaction,
           tenantId,
           id,
-          result.movements,
+          result.movements.map((movement) => ({
+            ...movement,
+            unitCostCents: costs.get(movement.materialId) ?? 0,
+          })),
         );
       }
 

@@ -164,6 +164,8 @@ export const productionConsumptions = pgTable(
       mode: 'number',
     }).notNull(),
     materialMovementId: uuid('material_movement_id').notNull(),
+    /** Material cost per unit when the order started, so later price changes do not rewrite history. */
+    unitCostCents: integer('unit_cost_cents').notNull().default(0),
     ...timestamps,
   },
   (table) => [

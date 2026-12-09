@@ -9,7 +9,7 @@ import * as schema from './schema/index.js';
 /**
  * Demo seed (never for production): two businesses with two branches each,
  * a platform superadmin and one user per role, plus a small demo catalog
- * (suppliers, materials, customers, products with stock). Idempotent by slug/email.
+ * (suppliers, materials, customers, products with stock), recipes, expenses and sample sales. Idempotent by slug/email.
  */
 if (existsSync('.env')) {
   process.loadEnvFile('.env');
@@ -371,12 +371,199 @@ async function seedCatalog(slug: string) {
   console.info(`+ ${slug} catalog seeded`);
 }
 
+/** Demo activity: recipes, expenses and two sales so the reports are not empty. */
+async function seedActivity(slug: string) {
+  const [tenant] = await db
+    .select({ id: schema.tenants.id })
+    .from(schema.tenants)
+    .where(eq(schema.tenants.slug, slug))
+    .limit(1);
+  if (!tenant) {
+    return;
+  }
+  const tenantId = tenant.id;
+  const [done] = await db
+    .select({ id: schema.expenses.id })
+    .from(schema.expenses)
+    .where(eq(schema.expenses.tenantId, tenantId))
+    .limit(1);
+  if (done) {
+    console.info(`= ${slug} activity already seeded`);
+    return;
+  }
+  const [branch] = await db
+    .select({ id: schema.branches.id })
+    .from(schema.branches)
+    .where(eq(schema.branches.tenantId, tenantId))
+    .orderBy(schema.branches.createdAt)
+    .limit(1);
+  const variants = await db
+    .select({
+      id: schema.productVariants.id,
+      sku: schema.productVariants.sku,
+      size: schema.productVariants.size,
+      color: schema.productVariants.color,
+      priceCents: schema.productVariants.priceCents,
+    })
+    .from(schema.productVariants)
+    .where(eq(schema.productVariants.tenantId, tenantId))
+    .orderBy(schema.productVariants.sku);
+  const materials = await db
+    .select({ id: schema.materials.id, code: schema.materials.code })
+    .from(schema.materials)
+    .where(eq(schema.materials.tenantId, tenantId));
+  const customers = await db
+    .select({ id: schema.customers.id })
+    .from(schema.customers)
+    .where(eq(schema.customers.tenantId, tenantId))
+    .orderBy(schema.customers.name);
+  const tela = materials.find((material) => material.code === 'TELA-DRY');
+  const hilo = materials.find((material) => material.code === 'HILO-NEG');
+  const stocked = variants.filter((variant) => variant.sku.startsWith('CAM'));
+  if (!branch || !tela || !hilo || stocked.length < 2) {
+    return;
+  }
+
+  await db.transaction(async (transaction) => {
+    for (const variant of stocked) {
+      await transaction.insert(schema.variantRecipes).values([
+        {
+          tenantId,
+          variantId: variant.id,
+          materialId: tela.id,
+          quantityPerUnit: 1.2,
+        },
+        {
+          tenantId,
+          variantId: variant.id,
+          materialId: hilo.id,
+          quantityPerUnit: 0.05,
+        },
+      ]);
+    }
+
+    await transaction.insert(schema.expenses).values([
+      {
+        tenantId,
+        category: 'rent',
+        description: 'Alquiler del taller',
+        amountCents: 4000,
+      },
+      {
+        tenantId,
+        category: 'services',
+        description: 'Electricidad e internet',
+        amountCents: 1500,
+      },
+      {
+        tenantId,
+        category: 'salaries',
+        description: 'Sueldos del mes',
+        amountCents: 3000,
+      },
+    ]);
+
+    // Two sales that really move stock: one delivered and paid, one confirmed with a balance.
+    const sales = [
+      {
+        variant: stocked[0],
+        quantity: 3,
+        status: 'delivered' as const,
+        paidAll: true,
+      },
+      {
+        variant: stocked[1],
+        quantity: 2,
+        status: 'confirmed' as const,
+        paidAll: false,
+      },
+    ];
+    const [last] = await transaction
+      .select({
+        value: sql<number>`coalesce(max(${schema.salesOrders.number}), 0)::int`,
+      })
+      .from(schema.salesOrders)
+      .where(eq(schema.salesOrders.tenantId, tenantId));
+    let number = last?.value ?? 0;
+    for (const sale of sales) {
+      if (!sale.variant) {
+        continue;
+      }
+      number += 1;
+      const total = sale.variant.priceCents * sale.quantity;
+      const now = new Date();
+      const [order] = await transaction
+        .insert(schema.salesOrders)
+        .values({
+          tenantId,
+          branchId: branch.id,
+          customerId: customers[sales.indexOf(sale)]?.id ?? null,
+          number,
+          status: sale.status,
+          subtotalCents: total,
+          totalCents: total,
+          confirmedAt: now,
+          deliveredAt: sale.status === 'delivered' ? now : null,
+        })
+        .returning({ id: schema.salesOrders.id });
+      if (!order) {
+        continue;
+      }
+      const [movement] = await transaction
+        .insert(schema.inventoryMovements)
+        .values({
+          tenantId,
+          branchId: branch.id,
+          variantId: sale.variant.id,
+          direction: 'out',
+          quantity: sale.quantity,
+          reason: 'sale',
+          reference: `PEDIDO-${number}`,
+        })
+        .returning({ id: schema.inventoryMovements.id });
+      await transaction
+        .update(schema.variantStock)
+        .set({
+          quantity: sql`${schema.variantStock.quantity} - ${sale.quantity}`,
+        })
+        .where(
+          sql`${schema.variantStock.tenantId} = ${tenantId} and ${schema.variantStock.branchId} = ${branch.id} and ${schema.variantStock.variantId} = ${sale.variant.id}`,
+        );
+      await transaction.insert(schema.salesOrderItems).values({
+        tenantId,
+        orderId: order.id,
+        variantId: sale.variant.id,
+        description: `Camiseta deportiva · ${sale.variant.size} · ${sale.variant.color} (${sale.variant.sku})`,
+        quantity: sale.quantity,
+        unitPriceCents: sale.variant.priceCents,
+        inventoryMovementId: movement?.id ?? null,
+      });
+      await transaction.insert(schema.payments).values({
+        tenantId,
+        orderId: order.id,
+        amountCents: sale.paidAll ? total : Math.floor(total / 2),
+        method: sale.paidAll ? 'cash' : 'transfer',
+      });
+    }
+    await transaction
+      .insert(schema.orderCounters)
+      .values({ tenantId, lastNumber: number })
+      .onConflictDoUpdate({
+        target: schema.orderCounters.tenantId,
+        set: { lastNumber: number },
+      });
+  });
+
+  console.info(`+ ${slug} activity seeded`);
+}
+
 try {
   const passwordHash = await hasher.hash(demoPassword);
   await ensureUser('superadmin@tienda.demo', passwordHash, true);
   for (const tenant of demoTenants) {
     await seedTenant(tenant, passwordHash);
     await seedCatalog(tenant.slug);
+    await seedActivity(tenant.slug);
   }
   console.info(`Demo seed done. Password for every demo user: ${demoPassword}`);
 } finally {

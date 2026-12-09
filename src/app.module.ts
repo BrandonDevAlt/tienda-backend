@@ -16,6 +16,8 @@ import { HealthModule } from './shared/health/health.module.js';
 import { AuditModule } from './modules/audit/audit.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CustomersModule } from './modules/customers/customers.module.js';
+import { ReportsModule } from './modules/reports/reports.module.js';
+import { FinanceModule } from './modules/finance/finance.module.js';
 import { DeliveriesModule } from './modules/deliveries/deliveries.module.js';
 import { ProductionModule } from './modules/production/production.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
@@ -94,6 +96,8 @@ import { RequestIdMiddleware } from './shared/common/middleware/request-id.middl
     OrdersModule,
     ProductionModule,
     DeliveriesModule,
+    FinanceModule,
+    ReportsModule,
     InventoryModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
