@@ -1,0 +1,4 @@
+Verifica tu correo electrónico
+
+Confirma tu correo para activar tu cuenta en Tienda:
+{{{ url }}}

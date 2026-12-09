@@ -25,7 +25,8 @@ export class AppEmailVerificationHandler extends EmailVerificationHandler {
     await this.mail.send({
       to: link.email,
       subject: 'Verifica tu correo electrónico',
-      text: `Confirma tu correo para activar tu cuenta: ${link.url}`,
+      template: 'email-verification',
+      context: { url: link.url },
     });
   }
 

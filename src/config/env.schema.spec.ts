@@ -26,24 +26,39 @@ describe('envSchema', () => {
     expect(result.success).toBe(false);
   });
 
-  it('rejects the log mail transport in production', () => {
+  it('rejects the log mail provider in production', () => {
     const result = envSchema.safeParse({
       ...validDevelopmentEnv,
       NODE_ENV: 'production',
       COOKIE_SECURE: 'true',
       JWT_SECRET: 'a'.repeat(32),
-      MAIL_TRANSPORT: 'log',
+      MAIL_PROVIDER: 'log',
     });
 
     expect(result.success).toBe(false);
   });
 
-  it('requires an SMTP URL whenever the SMTP transport is selected', () => {
+  it('requires an SMTP URL whenever the SMTP provider is selected', () => {
     const result = envSchema.safeParse({
       ...validDevelopmentEnv,
-      MAIL_TRANSPORT: 'smtp',
+      MAIL_PROVIDER: 'smtp',
     });
 
     expect(result.success).toBe(false);
+  });
+
+  it('requires a Brevo API key whenever the Brevo provider is selected', () => {
+    const missing = envSchema.safeParse({
+      ...validDevelopmentEnv,
+      MAIL_PROVIDER: 'brevo',
+    });
+    const present = envSchema.safeParse({
+      ...validDevelopmentEnv,
+      MAIL_PROVIDER: 'brevo',
+      BREVO_API_KEY: 'xkeysib-test',
+    });
+
+    expect(missing.success).toBe(false);
+    expect(present.success).toBe(true);
   });
 });
