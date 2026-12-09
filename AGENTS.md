@@ -2,7 +2,7 @@
 
 ## NestJS
 
-## Reglas del proyecto Tienda
+## Reglas del proyecto Texflare
 
 - Sigue también `../AGENTS.md`; define el alcance, el idioma y las reglas de arquitectura del producto.
 - La documentación de este repositorio se escribe en español; el código, identificadores y logs técnicos, en inglés.

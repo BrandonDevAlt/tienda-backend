@@ -1,0 +1,5 @@
+Ya tienes una cuenta
+
+Alguien intentó registrar este correo electrónico, pero ya existe una cuenta con él. Si fuiste tú, inicia sesión; si olvidaste tu contraseña, puedes restablecerla desde {{{ url }}}
+
+Si no fuiste tú, ignora este mensaje: tu cuenta sigue segura.

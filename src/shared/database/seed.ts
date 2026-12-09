@@ -24,6 +24,12 @@ if (!databaseUrl) {
   throw new Error('DATABASE_URL is required');
 }
 
+const isLocalEnv = ['development', 'test', undefined].includes(
+  process.env.NODE_ENV,
+);
+if (!isLocalEnv && !process.env.SEED_PASSWORD) {
+  throw new Error('SEED_PASSWORD is required outside development/test');
+}
 const demoPassword = process.env.SEED_PASSWORD ?? 'demo-password-123';
 const pool = new pg.Pool({ connectionString: databaseUrl });
 const db = drizzle(pool, { schema });

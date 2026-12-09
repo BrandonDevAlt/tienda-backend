@@ -92,7 +92,7 @@ describe('Auth (e2e)', () => {
     );
   });
 
-  it('rejects a duplicate email with 409', async () => {
+  it('answers a duplicate sign-up like a new one and mails the owner', async () => {
     const owner = await registerOwner(ctx, 'dup');
 
     await request(ctx.app.getHttpServer())
@@ -103,7 +103,15 @@ describe('Auth (e2e)', () => {
         businessName: 'Otro',
         branchName: 'Otra',
       })
-      .expect(409);
+      .expect(201);
+
+    expect(
+      ctx.mailbox.sent.some(
+        (mail) =>
+          mail.template === 'account-exists' &&
+          mail.to.toLowerCase() === owner.email.toLowerCase(),
+      ),
+    ).toBe(true);
   });
 
   it('reports validation errors with path and message details', async () => {

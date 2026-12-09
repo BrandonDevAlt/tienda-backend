@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { API_TAG_DESCRIPTIONS } from './shared/docs/api-tags.js';
+import { TEXFLARE_FAVICON, TEXFLARE_SCALAR_CSS } from './shared/docs/scalar-theme.js';
 import { enrichDocument } from './shared/docs/openapi-enrich.js';
 import { HttpExceptionFilter } from './shared/common/filters/http-exception.filter.js';
 import type { Env } from './shared/config/env.schema.js';
@@ -18,6 +19,11 @@ export function configureApp(app: INestApplication): void {
   const apiPrefix = config.getOrThrow<string>('API_PREFIX');
 
   app.enableShutdownHooks();
+  // Behind a reverse proxy, `req.ip` (used by the throttler) must be the client's.
+  const proxyHops = config.getOrThrow<number>('TRUST_PROXY');
+  if (proxyHops > 0) {
+    app.getHttpAdapter().getInstance().set('trust proxy', proxyHops);
+  }
   app.use(helmet());
   const trustedOrigins = config
     .getOrThrow<string>('CORS_ORIGINS')
@@ -35,8 +41,12 @@ export function configureApp(app: INestApplication): void {
   app.useGlobalPipes(new StandardSchemaValidationPipe());
   app.useGlobalFilters(new HttpExceptionFilter());
 
+  if (!config.getOrThrow<boolean>('DOCS_ENABLED')) {
+    return;
+  }
+
   const builder = new DocumentBuilder()
-    .setTitle('Tienda API')
+    .setTitle('Texflare API')
     .setDescription(
       [
         'API para la gestión de elaboración y distribución de ropa deportiva (multi-negocio, con sedes).',
@@ -87,6 +97,14 @@ export function configureApp(app: INestApplication): void {
         },
       },
     }),
-    apiReference({ spec: { url: '/openapi.json' } }),
+    apiReference({
+      spec: { url: '/openapi.json' },
+      theme: 'none',
+      customCss: TEXFLARE_SCALAR_CSS,
+      favicon: TEXFLARE_FAVICON,
+      metaData: { title: 'Texflare API Reference' },
+      defaultOpenAllTags: false,
+      hideClientButton: true,
+    }),
   );
 }

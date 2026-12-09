@@ -34,7 +34,7 @@ function createTransport(config: ConfigService<Env, true>): MailTransport {
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) => ({
-        from: config.getOrThrow<string>('MAIL_FROM'),
+        from: `Texflare <${config.getOrThrow<string>('MAIL_FROM')}>`,
         transport: createTransport(config),
         templates: new FileTemplateEngine({
           dir: join(import.meta.dirname, 'templates'),
