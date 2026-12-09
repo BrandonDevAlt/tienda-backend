@@ -8,7 +8,7 @@ if (existsSync('.env')) {
 
 export default defineConfig({
   dialect: 'postgresql',
-  schema: './src/database/schema/index.ts',
+  schema: './src/shared/database/schema/index.ts',
   out: './drizzle/migrations',
   migrations: {
     schema: "drizzle",

@@ -8,16 +8,16 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { eq } from 'drizzle-orm';
 import pg from 'pg';
 import request from 'supertest';
-import type { Env } from '../../src/config/env.schema.js';
+import type { Env } from '../../src/shared/config/env.schema.js';
 import { AppModule } from '../../src/app.module.js';
 import { configureApp } from '../../src/app.setup.js';
 import {
   MAIL_PORT,
   type MailPort,
   type MailTemplateMessage,
-} from '../../src/contracts/ports/mail.port.js';
-import type { TenantRole } from '../../src/contracts/ports/user.port.js';
-import * as schema from '../../src/database/schema/index.js';
+} from '../../src/shared/contracts/ports/mail.port.js';
+import type { TenantRole } from '../../src/shared/contracts/ports/user.port.js';
+import * as schema from '../../src/shared/database/schema/index.js';
 
 export const PASSWORD = 'test-password-123';
 

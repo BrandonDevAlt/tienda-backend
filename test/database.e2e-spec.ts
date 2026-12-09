@@ -1,5 +1,5 @@
-import { TenantsRepository } from '../src/tenants/tenants.repository.js';
-import * as schema from '../src/database/schema/index.js';
+import { TenantsRepository } from '../src/modules/tenants/tenants.repository.js';
+import * as schema from '../src/shared/database/schema/index.js';
 import {
   createTestApp,
   registerOwner,
