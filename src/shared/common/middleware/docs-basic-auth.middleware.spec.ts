@@ -1,11 +1,15 @@
-import express from 'express';
+import { ExpressAdapter } from '@nestjs/platform-express';
+import type { Express } from 'express';
 import request from 'supertest';
 import { docsBasicAuth } from './docs-basic-auth.middleware.js';
 
 const credentials = { user: 'docs-admin', password: 'Str0ng!Passw0rd#2026' };
 
+// `express` is not a direct dependency: it is only pulled in by
+// `@nestjs/platform-express`. Build the app from the adapter that Nest already
+// uses so strict package managers (pnpm, CI) can resolve it too.
 function buildApp() {
-  const app = express();
+  const app = new ExpressAdapter().getInstance<Express>();
   app.use(['/openapi.json', '/reference'], docsBasicAuth(credentials));
   app.get('/openapi.json', (_req, res) => res.json({ ok: true }));
   app.get('/reference', (_req, res) => res.send('reference'));
