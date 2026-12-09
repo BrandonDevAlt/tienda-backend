@@ -17,6 +17,8 @@ import { z } from 'zod';
 import type { AuthenticatedUser } from '../contracts/ports/user.port.js';
 import {
   forgotPasswordSchema,
+  refreshTokenSchema,
+  revokeTokenSchema,
   resetPasswordSchema,
   signInSchema,
   signUpSchema,
@@ -28,6 +30,11 @@ import { SignInCommand } from './commands/sign-in.command.js';
 import { SignOutCommand } from './commands/sign-out.command.js';
 import { SignOutEverywhereCommand } from './commands/sign-out-everywhere.command.js';
 import { SignUpCommand } from './commands/sign-up.command.js';
+import {
+  IssueTokensCommand,
+  RefreshTokensCommand,
+  RevokeTokenCommand,
+} from './commands/token.commands.js';
 import { RequestPasswordResetCommand } from './commands/request-password-reset.command.js';
 import { ResetPasswordCommand } from './commands/reset-password.command.js';
 import { SendVerificationCommand } from './commands/send-verification.command.js';
@@ -72,6 +79,51 @@ export class AuthController {
     );
   }
 
+  @Post('token')
+  @Public()
+  @Can.Anyone()
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Emite access y refresh token (clientes sin cookies)',
+  })
+  issueToken(
+    @Body({ schema: signInSchema }) input: z.infer<typeof signInSchema>,
+  ) {
+    return this.commands.execute(
+      new IssueTokensCommand(input.email, input.password),
+    );
+  }
+
+  @Post('token/refresh')
+  @Public()
+  @Can.Anyone()
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Rota el refresh token; con tenantId cambia el negocio activo',
+  })
+  refreshToken(
+    @Body({ schema: refreshTokenSchema })
+    input: z.infer<typeof refreshTokenSchema>,
+  ) {
+    return this.commands.execute(
+      new RefreshTokensCommand(input.refreshToken, input.tenantId),
+    );
+  }
+
+  @Post('token/revoke')
+  @Public()
+  @Can.Anyone()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Revoca un refresh token' })
+  async revokeToken(
+    @Body({ schema: revokeTokenSchema })
+    input: z.infer<typeof revokeTokenSchema>,
+  ): Promise<void> {
+    await this.commands.execute(new RevokeTokenCommand(input.refreshToken));
+  }
+
   @Post('verify-email')
   @Public()
   @Can.Anyone()
@@ -106,7 +158,9 @@ export class AuthController {
   @Can.Anyone()
   @HttpCode(HttpStatus.NO_CONTENT)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Cambia la contraseña con un enlace de un solo uso' })
+  @ApiOperation({
+    summary: 'Cambia la contraseña con un enlace de un solo uso',
+  })
   async resetPassword(
     @Body({ schema: resetPasswordSchema })
     input: z.infer<typeof resetPasswordSchema>,
@@ -121,7 +175,9 @@ export class AuthController {
   @Throttle({ default: { limit: 3, ttl: 60_000 } })
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Reenvía el enlace de verificación' })
-  async resendVerification(@CurrentUser() user: AuthenticatedUser): Promise<void> {
+  async resendVerification(
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<void> {
     await this.commands.execute(
       new SendVerificationCommand(user.id, user.email, user.emailVerified),
     );
@@ -134,7 +190,9 @@ export class AuthController {
     @CurrentUser() user: AuthenticatedUser,
     @CurrentSession() session: SessionRecord | null,
   ) {
-    return this.queries.execute(new GetMeQuery(user.id, requireSessionId(session)));
+    return this.queries.execute(
+      new GetMeQuery(user.id, requireSessionId(session)),
+    );
   }
 
   @Post('switch-tenant')

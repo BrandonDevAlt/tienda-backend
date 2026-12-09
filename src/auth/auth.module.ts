@@ -7,6 +7,12 @@ import { AuthPolicy } from './auth.policy.js';
 import { AppPasswordResetHandler } from './password-reset.handler.js';
 import { AppEmailVerificationHandler } from './email-verification.handler.js';
 import { DrizzleAuthenticationStore } from './authentication.store.js';
+import { JwtAuthProvider } from './jwt-auth.provider.js';
+import {
+  IssueTokensHandler,
+  RefreshTokensHandler,
+  RevokeTokenHandler,
+} from './commands/token.handlers.js';
 import { SessionAuthProvider } from './session-auth.provider.js';
 import { RequestPasswordResetHandler } from './commands/request-password-reset.handler.js';
 import { ResetPasswordHandler } from './commands/reset-password.handler.js';
@@ -30,6 +36,10 @@ import { GetMeHandler } from './queries/get-me.handler.js';
     ResetPasswordHandler,
     DrizzleAuthenticationStore,
     SessionAuthProvider,
+    JwtAuthProvider,
+    IssueTokensHandler,
+    RefreshTokensHandler,
+    RevokeTokenHandler,
     SendVerificationHandler,
     SignInHandler,
     SignOutEverywhereHandler,

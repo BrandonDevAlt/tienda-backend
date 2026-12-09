@@ -2,6 +2,7 @@ import { envSchema } from './env.schema.js';
 
 const validDevelopmentEnv = {
   DATABASE_URL: 'postgresql://tienda:tienda@localhost:5432/tienda',
+  JWT_SECRET: 'a'.repeat(32),
 };
 
 describe('envSchema', () => {
@@ -17,7 +18,7 @@ describe('envSchema', () => {
     expect(result.TZ).toBe('UTC');
   });
 
-  it('rejects production configuration without secure cookies and a JWT secret', () => {
+  it('rejects production configuration without secure cookies', () => {
     const result = envSchema.safeParse({
       ...validDevelopmentEnv,
       NODE_ENV: 'production',
@@ -31,7 +32,6 @@ describe('envSchema', () => {
       ...validDevelopmentEnv,
       NODE_ENV: 'production',
       COOKIE_SECURE: 'true',
-      JWT_SECRET: 'a'.repeat(32),
       MAIL_PROVIDER: 'log',
     });
 
@@ -60,5 +60,14 @@ describe('envSchema', () => {
 
     expect(missing.success).toBe(false);
     expect(present.success).toBe(true);
+  });
+
+  it('requires a JWT secret of at least 32 characters', () => {
+    const result = envSchema.safeParse({
+      DATABASE_URL: validDevelopmentEnv.DATABASE_URL,
+      JWT_SECRET: 'short',
+    });
+
+    expect(result.success).toBe(false);
   });
 });

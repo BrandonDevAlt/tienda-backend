@@ -36,6 +36,7 @@ export class UsersRepository implements UserPort {
   async findAuthenticationUser(
     userId: string,
     sessionId?: string,
+    claimedTenantId?: string,
   ): Promise<AuthenticatedUser | undefined> {
     const [user] = await this.database
       .select({
@@ -70,7 +71,9 @@ export class UsersRepository implements UserPort {
           eq(membershipRoles.membershipId, memberships.id),
         ),
       )
-      .where(and(eq(memberships.userId, userId), eq(memberships.isActive, true)))
+      .where(
+        and(eq(memberships.userId, userId), eq(memberships.isActive, true)),
+      )
       .orderBy(asc(memberships.createdAt), asc(memberships.tenantId));
 
     const membershipById = new Map<string, TenantMembership>();
@@ -103,9 +106,10 @@ export class UsersRepository implements UserPort {
           .where(eq(sessionContexts.sessionId, sessionId))
           .limit(1)
       : [];
+    const requestedTenantId = context?.tenantId ?? claimedTenantId;
     const activeMembership =
       userMemberships.find(
-        (membership) => membership.tenantId === context?.tenantId,
+        (membership) => membership.tenantId === requestedTenantId,
       ) ?? userMemberships[0];
 
     return {
@@ -118,9 +122,9 @@ export class UsersRepository implements UserPort {
       activeBranchId:
         activeMembership &&
         activeMembership.tenantId === context?.tenantId &&
-        context.branchId
+        context?.branchId
           ? context.branchId
-          : activeMembership?.defaultBranchId ?? undefined,
+          : (activeMembership?.defaultBranchId ?? undefined),
       roles: activeMembership?.roles ?? [],
     };
   }
@@ -135,7 +139,10 @@ export class UsersRepository implements UserPort {
     return updated.length > 0;
   }
 
-  async updatePasswordHash(userId: string, passwordHash: string): Promise<void> {
+  async updatePasswordHash(
+    userId: string,
+    passwordHash: string,
+  ): Promise<void> {
     await this.database
       .update(users)
       .set({ passwordHash, updatedAt: new Date() })

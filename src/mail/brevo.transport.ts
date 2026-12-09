@@ -71,7 +71,9 @@ export class BrevoMailTransport extends MailTransport {
         typeof payload === 'object' && payload !== null && 'message' in payload
           ? String(payload.message)
           : response.statusText;
-      throw new Error(`Brevo rejected the message (${response.status}): ${detail}`);
+      throw new Error(
+        `Brevo rejected the message (${response.status}): ${detail}`,
+      );
     }
 
     const messageId =

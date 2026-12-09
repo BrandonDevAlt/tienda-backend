@@ -30,3 +30,12 @@ export const resetPasswordSchema = z.object({
   token: z.string().min(1).max(512),
   password: z.string().min(12).max(128),
 });
+
+export const refreshTokenSchema = z.object({
+  refreshToken: z.string().min(1).max(512),
+  tenantId: z.uuid().optional(),
+});
+
+export const revokeTokenSchema = z.object({
+  refreshToken: z.string().min(1).max(512),
+});

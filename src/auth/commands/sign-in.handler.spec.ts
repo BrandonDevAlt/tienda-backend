@@ -1,7 +1,4 @@
-import {
-  PasswordHasher,
-  SignInService,
-} from '@nestjs/authentication';
+import { PasswordHasher, SignInService } from '@nestjs/authentication';
 import type { UserPort } from '../../contracts/ports/user.port.js';
 import { SignInCommand } from './sign-in.command.js';
 import { SignInHandler } from './sign-in.handler.js';
@@ -15,7 +12,10 @@ describe('SignInHandler', () => {
       updatePasswordHash: vi.fn(),
     };
     const verifyPassword = vi.fn().mockResolvedValue(false);
-    const passwordHasher: Pick<PasswordHasher, 'verify' | 'needsRehash' | 'hash'> = {
+    const passwordHasher: Pick<
+      PasswordHasher,
+      'verify' | 'needsRehash' | 'hash'
+    > = {
       verify: verifyPassword,
       needsRehash: vi.fn(),
       hash: vi.fn(),
@@ -30,10 +30,7 @@ describe('SignInHandler', () => {
       ),
     ).rejects.toThrow('Correo o contraseña incorrectos');
 
-    expect(verifyPassword).toHaveBeenCalledWith(
-      'password-attempt',
-      undefined,
-    );
+    expect(verifyPassword).toHaveBeenCalledWith('password-attempt', undefined);
     expect(signIn).not.toHaveBeenCalled();
   });
 
@@ -49,7 +46,10 @@ describe('SignInHandler', () => {
       markEmailVerified: vi.fn(),
       updatePasswordHash: vi.fn(),
     };
-    const passwordHasher: Pick<PasswordHasher, 'verify' | 'needsRehash' | 'hash'> = {
+    const passwordHasher: Pick<
+      PasswordHasher,
+      'verify' | 'needsRehash' | 'hash'
+    > = {
       verify: vi.fn().mockResolvedValue(true),
       needsRehash: vi.fn(),
       hash: vi.fn(),
