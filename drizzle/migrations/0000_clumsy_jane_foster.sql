@@ -53,7 +53,8 @@ CREATE TABLE "branches" (
 	"address" text,
 	"is_active" boolean DEFAULT true NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "branches_tenant_id_unique" UNIQUE("tenant_id","id")
 );
 --> statement-breakpoint
 CREATE TABLE "tenants" (
@@ -83,7 +84,8 @@ CREATE TABLE "memberships" (
 	"is_owner" boolean DEFAULT false NOT NULL,
 	"is_active" boolean DEFAULT true NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "memberships_tenant_id_unique" UNIQUE("tenant_id","id")
 );
 --> statement-breakpoint
 CREATE TABLE "users" (
@@ -116,13 +118,11 @@ CREATE INDEX "session_contexts_tenant_id_index" ON "session_contexts" USING btre
 CREATE INDEX "sessions_user_id_index" ON "sessions" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "sessions_expires_at_index" ON "sessions" USING btree ("expires_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "branches_tenant_code_unique" ON "branches" USING btree ("tenant_id","code");--> statement-breakpoint
-CREATE UNIQUE INDEX "branches_tenant_id_unique" ON "branches" USING btree ("tenant_id","id");--> statement-breakpoint
 CREATE INDEX "branches_tenant_id_index" ON "branches" USING btree ("tenant_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "tenants_slug_unique" ON "tenants" USING btree ("slug");--> statement-breakpoint
 CREATE UNIQUE INDEX "membership_roles_membership_role_unique" ON "membership_roles" USING btree ("membership_id","role");--> statement-breakpoint
 CREATE INDEX "membership_roles_tenant_membership_index" ON "membership_roles" USING btree ("tenant_id","membership_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "memberships_tenant_user_unique" ON "memberships" USING btree ("tenant_id","user_id");--> statement-breakpoint
-CREATE UNIQUE INDEX "memberships_tenant_id_unique" ON "memberships" USING btree ("tenant_id","id");--> statement-breakpoint
 CREATE INDEX "memberships_user_id_index" ON "memberships" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "memberships_tenant_id_index" ON "memberships" USING btree ("tenant_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "users_email_unique" ON "users" USING btree (lower("email"));

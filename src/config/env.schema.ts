@@ -49,11 +49,15 @@ export const envSchema = z
       });
     }
 
-    if (
-      env.NODE_ENV === 'production' &&
-      env.MAIL_TRANSPORT === 'smtp' &&
-      !env.SMTP_URL
-    ) {
+    if (env.NODE_ENV === 'production' && env.MAIL_TRANSPORT === 'log') {
+      context.addIssue({
+        code: 'custom',
+        message: 'MAIL_TRANSPORT cannot be log in production',
+        path: ['MAIL_TRANSPORT'],
+      });
+    }
+
+    if (env.MAIL_TRANSPORT === 'smtp' && !env.SMTP_URL) {
       context.addIssue({
         code: 'custom',
         message: 'SMTP_URL is required when MAIL_TRANSPORT is smtp',

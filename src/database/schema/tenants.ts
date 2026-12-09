@@ -4,6 +4,7 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
@@ -46,7 +47,7 @@ export const branches = pgTable(
   },
   (table) => [
     uniqueIndex('branches_tenant_code_unique').on(table.tenantId, table.code),
-    uniqueIndex('branches_tenant_id_unique').on(table.tenantId, table.id),
+    unique('branches_tenant_id_unique').on(table.tenantId, table.id),
     index('branches_tenant_id_index').on(table.tenantId),
   ],
 );
