@@ -13,7 +13,7 @@ async function createAdapter(transport: MailTransport) {
   const moduleRef = await Test.createTestingModule({
     imports: [
       MailModule.forRoot({
-        from: 'Tienda <no-reply@tienda.test>',
+        from: 'Texflare <no-reply@tienda.test>',
         transport,
         templates: new FileTemplateEngine({
           dir: join(import.meta.dirname, 'templates'),
@@ -91,7 +91,7 @@ describe('BrevoMailTransport', () => {
     expect(init?.headers).toMatchObject({ 'api-key': 'xkeysib-test' });
     const body = JSON.parse(init?.body as string) as Record<string, unknown>;
     expect(body).toMatchObject({
-      sender: { email: 'no-reply@tienda.test', name: 'Tienda' },
+      sender: { email: 'no-reply@tienda.test', name: 'Texflare' },
       to: [{ email: 'owner@tienda.test' }],
       subject: 'Verifica tu correo electrónico',
     });

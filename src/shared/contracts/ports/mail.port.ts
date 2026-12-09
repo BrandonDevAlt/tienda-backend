@@ -1,4 +1,4 @@
-export type MailTemplateName = 'email-verification' | 'password-reset';
+export type MailTemplateName = 'email-verification' | 'password-reset' | 'account-exists';
 
 export interface MailTemplateMessage {
   to: string;

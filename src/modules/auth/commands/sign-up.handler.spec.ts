@@ -23,11 +23,15 @@ describe('SignUpHandler', () => {
     const emailVerification: Pick<EmailVerificationService, 'send'> = {
       send: vi.fn().mockResolvedValue({ expiresAt: new Date() }),
     };
+    const mail = { send: vi.fn().mockResolvedValue(undefined) };
+    const config = { getOrThrow: vi.fn().mockReturnValue('http://app.test') };
     const handler = new SignUpHandler(
       registration,
       passwordHasher,
       emailVerification,
       { publish: vi.fn() },
+      mail,
+      config as never,
     );
 
     await expect(
@@ -60,7 +64,7 @@ describe('SignUpHandler', () => {
     });
   });
 
-  it('does not send verification when the email already belongs to a user', async () => {
+  it('answers like a real sign-up and mails the owner when the email already exists', async () => {
     const registration: BusinessRegistrationPort = {
       register: vi
         .fn()
@@ -73,11 +77,15 @@ describe('SignUpHandler', () => {
     const emailVerification: Pick<EmailVerificationService, 'send'> = {
       send: sendVerification,
     };
+    const mail = { send: vi.fn().mockResolvedValue(undefined) };
+    const config = { getOrThrow: vi.fn().mockReturnValue('http://app.test') };
     const handler = new SignUpHandler(
       registration,
       passwordHasher,
       emailVerification,
       { publish: vi.fn() },
+      mail,
+      config as never,
     );
 
     await expect(
@@ -89,8 +97,17 @@ describe('SignUpHandler', () => {
           branchName: 'Principal',
         }),
       ),
-    ).rejects.toThrow('Ya existe una cuenta con ese correo electrónico');
+    ).resolves.toMatchObject({
+      email: 'owner@example.com',
+      emailVerified: false,
+    });
 
     expect(sendVerification).not.toHaveBeenCalled();
+    expect(mail.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: 'owner@example.com',
+        template: 'account-exists',
+      }),
+    );
   });
 });

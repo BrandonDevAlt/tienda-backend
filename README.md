@@ -1,6 +1,6 @@
-# Tienda Backend
+# Texflare Backend
 
-API REST de Tienda, construida con NestJS 12, TypeScript ESM, PostgreSQL, Drizzle y CQRS.
+API REST de Texflare (nombre provisional), construida con NestJS 12, TypeScript ESM, PostgreSQL, Drizzle y CQRS.
 
 ## Requisitos
 
@@ -38,13 +38,13 @@ bun run build
 Imagen basada en `oven/bun` (multi-stage: compila con SWC y deja solo dependencias de producción).
 
 ```bash
-docker build -t tienda-backend .
+docker build -t texflare-backend .
 
 # 1) Aplicar migraciones (sin drizzle-kit; usa el migrador de Drizzle)
-docker run --rm --env-file .env tienda-backend bun run db:migrate:prod
+docker run --rm --env-file .env texflare-backend bun run db:migrate:prod
 
 # 2) Arrancar la API
-docker run -d -p 3000:3000 --env-file .env tienda-backend
+docker run -d -p 3000:3000 --env-file .env texflare-backend
 ```
 
 - `src/shared/database/migrate.ts` aplica `drizzle/migrations` con el mismo journal que `drizzle.config.ts` (`drizzle.migrations`); es idempotente. Localmente: `bun run build && bun run db:migrate:run`.

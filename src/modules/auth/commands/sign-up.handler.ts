@@ -1,4 +1,6 @@
-import { ConflictException, Inject } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { Inject, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import {
   EmailVerificationService,
   PasswordHasher,
@@ -10,6 +12,11 @@ import {
   RegistrationEmailAlreadyExistsError,
   type BusinessRegistrationPort,
 } from '../../../shared/contracts/ports/business-registration.port.js';
+import {
+  MAIL_PORT,
+  type MailPort,
+} from '../../../shared/contracts/ports/mail.port.js';
+import type { Env } from '../../../shared/config/env.schema.js';
 import { SignUpCommand } from './sign-up.command.js';
 
 @CommandHandler(SignUpCommand)
@@ -23,7 +30,12 @@ export class SignUpHandler implements ICommandHandler<SignUpCommand> {
     private readonly emailVerification: Pick<EmailVerificationService, 'send'>,
     @Inject(EventBus)
     private readonly events: Pick<EventBus, 'publish'>,
+    @Inject(MAIL_PORT)
+    private readonly mail: MailPort,
+    private readonly config: ConfigService<Env, true>,
   ) {}
+
+  private readonly logger = new Logger(SignUpHandler.name);
 
   async execute(command: SignUpCommand) {
     const { input } = command;
@@ -40,9 +52,16 @@ export class SignUpHandler implements ICommandHandler<SignUpCommand> {
       });
     } catch (error) {
       if (error instanceof RegistrationEmailAlreadyExistsError) {
-        throw new ConflictException(
-          'Ya existe una cuenta con ese correo electrónico',
-        );
+        // Same answer as a real sign-up so the endpoint cannot be used to
+        // enumerate accounts; the owner of the address is told by mail instead.
+        await this.notifyAccountExists(input.email);
+        return {
+          userId: randomUUID(),
+          tenantId: randomUUID(),
+          branchId: randomUUID(),
+          email: input.email,
+          emailVerified: false,
+        };
       }
 
       throw error;
@@ -66,5 +85,21 @@ export class SignUpHandler implements ICommandHandler<SignUpCommand> {
       email: input.email,
       emailVerified: false,
     };
+  }
+
+  private async notifyAccountExists(email: string): Promise<void> {
+    try {
+      await this.mail.send({
+        to: email,
+        subject: 'Ya tienes una cuenta',
+        template: 'account-exists',
+        context: { url: this.config.getOrThrow<string>('APP_URL') },
+      });
+    } catch (error) {
+      this.logger.error(
+        'Could not send the account-exists mail',
+        error instanceof Error ? error.stack : error,
+      );
+    }
   }
 }
