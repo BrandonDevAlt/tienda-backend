@@ -8,7 +8,8 @@ import * as schema from './schema/index.js';
 
 /**
  * Demo seed (never for production): two businesses with two branches each,
- * a platform superadmin and one user per role. Idempotent by slug/email.
+ * a platform superadmin and one user per role, plus a small demo catalog
+ * (suppliers, materials, products with stock). Idempotent by slug/email.
  */
 if (existsSync('.env')) {
   process.loadEnvFile('.env');
@@ -156,11 +157,183 @@ async function seedTenant(tenant: DemoTenant, passwordHash: string) {
   console.info(`+ ${tenant.slug} seeded`);
 }
 
+/** Demo catalog: skipped when the business already has suppliers. */
+async function seedCatalog(slug: string) {
+  const [tenant] = await db
+    .select({ id: schema.tenants.id })
+    .from(schema.tenants)
+    .where(eq(schema.tenants.slug, slug))
+    .limit(1);
+  if (!tenant) {
+    return;
+  }
+  const [hasData] = await db
+    .select({ id: schema.suppliers.id })
+    .from(schema.suppliers)
+    .where(eq(schema.suppliers.tenantId, tenant.id))
+    .limit(1);
+  if (hasData) {
+    console.info(`= ${slug} catalog already seeded`);
+    return;
+  }
+  const [branch] = await db
+    .select({ id: schema.branches.id })
+    .from(schema.branches)
+    .where(eq(schema.branches.tenantId, tenant.id))
+    .orderBy(schema.branches.createdAt)
+    .limit(1);
+  if (!branch) {
+    return;
+  }
+  const tenantId = tenant.id;
+  const branchId = branch.id;
+
+  await db.transaction(async (transaction) => {
+    const [telas, hilos] = await transaction
+      .insert(schema.suppliers)
+      .values([
+        {
+          tenantId,
+          name: 'Textiles del Valle',
+          contactName: 'Marta Ríos',
+          email: 'ventas@textilesvalle.demo',
+          phone: '+1 555 0101',
+        },
+        {
+          tenantId,
+          name: 'Mercería Central',
+          contactName: 'Luis Peña',
+          phone: '+1 555 0102',
+        },
+      ])
+      .returning({ id: schema.suppliers.id });
+
+    // Stock below the minimum on purpose, so the alerts have something to show.
+    const demoMaterials = [
+      {
+        code: 'TELA-DRY',
+        name: 'Tela dry-fit',
+        unit: 'meter',
+        unitCostCents: 450,
+        minStock: 50,
+        stock: 120,
+        supplierId: telas?.id,
+      },
+      {
+        code: 'HILO-NEG',
+        name: 'Hilo negro',
+        unit: 'unit',
+        unitCostCents: 120,
+        minStock: 20,
+        stock: 8,
+        supplierId: hilos?.id,
+      },
+      {
+        code: 'CIERRE-20',
+        name: 'Cierre 20 cm',
+        unit: 'unit',
+        unitCostCents: 60,
+        minStock: 100,
+        stock: 0,
+        supplierId: hilos?.id,
+      },
+    ] as const;
+    for (const { stock, ...material } of demoMaterials) {
+      const [row] = await transaction
+        .insert(schema.materials)
+        .values({ tenantId, ...material })
+        .returning({ id: schema.materials.id });
+      if (row && stock > 0) {
+        await transaction.insert(schema.materialMovements).values({
+          tenantId,
+          branchId,
+          materialId: row.id,
+          direction: 'in',
+          quantity: stock,
+          reason: 'purchase',
+          reference: 'seed',
+        });
+        await transaction.insert(schema.materialStock).values({
+          tenantId,
+          branchId,
+          materialId: row.id,
+          quantity: stock,
+        });
+      }
+    }
+
+    const demoProducts = [
+      {
+        name: 'Camiseta deportiva',
+        category: 'Camisetas',
+        prefix: 'CAM',
+        price: 2500,
+        cost: 900,
+      },
+      {
+        name: 'Short running',
+        category: 'Shorts',
+        prefix: 'SHO',
+        price: 2200,
+        cost: 800,
+      },
+    ];
+    for (const [index, product] of demoProducts.entries()) {
+      const [row] = await transaction
+        .insert(schema.products)
+        .values({ tenantId, name: product.name, category: product.category })
+        .returning({ id: schema.products.id });
+      if (!row) {
+        continue;
+      }
+      for (const size of ['S', 'M', 'L']) {
+        for (const color of ['negro', 'azul']) {
+          const [variant] = await transaction
+            .insert(schema.productVariants)
+            .values({
+              tenantId,
+              productId: row.id,
+              sku: `${product.prefix}-${size}-${color.slice(0, 3).toUpperCase()}`,
+              size,
+              color,
+              priceCents: product.price,
+              costCents: product.cost,
+              minStock: 5,
+            })
+            .returning({ id: schema.productVariants.id });
+          // The first model is stocked, the second only partially (alerts).
+          const quantity = index === 0 ? 12 : size === 'M' ? 3 : 0;
+          if (variant && quantity > 0) {
+            await transaction.insert(schema.inventoryMovements).values({
+              tenantId,
+              branchId,
+              variantId: variant.id,
+              direction: 'in',
+              quantity,
+              reason: 'production',
+              reference: 'seed',
+            });
+            await transaction.insert(schema.variantStock).values({
+              tenantId,
+              branchId,
+              variantId: variant.id,
+              quantity,
+            });
+          }
+        }
+      }
+    }
+  });
+
+  console.info(`+ ${slug} catalog seeded`);
+}
+
 try {
   const passwordHash = await hasher.hash(demoPassword);
   await ensureUser('superadmin@tienda.demo', passwordHash, true);
   for (const tenant of demoTenants) {
     await seedTenant(tenant, passwordHash);
+    await seedCatalog(tenant.slug);
   }
   console.info(`Demo seed done. Password for every demo user: ${demoPassword}`);
 } finally {
