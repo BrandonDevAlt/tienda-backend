@@ -91,6 +91,7 @@ export const API_TAG_DESCRIPTIONS: { name: string; description: string }[] = [
   },
   {
     name: API_TAGS.health,
-    description: 'Estado de la API y de la base de datos. Público.',
+    description:
+      'Liveness (`/health`) y readiness (`/health/ready`) de la API. Públicos; no exponen detalles internos.',
   },
 ];

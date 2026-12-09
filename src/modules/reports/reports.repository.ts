@@ -28,6 +28,7 @@ export class ReportsRepository {
     branchId: string | undefined,
   ) {
     const orderBranch = this.branch(sql`o.branch_id`, branchId);
+    const unit = groupBy === 'month' ? sql`'month'` : sql`'day'`;
     const inRange = sql`o.tenant_id = ${tenantId} and o.status in ('confirmed', 'delivered')
       and o.confirmed_at >= ${range.start} and o.confirmed_at < ${range.end} ${orderBranch}`;
 
@@ -47,7 +48,7 @@ export class ReportsRepository {
       orders: number;
       totalCents: number;
     }>(
-      sql`select to_char(date_trunc(${sql.raw(`'${groupBy}'`)}, o.confirmed_at at time zone 'UTC'),
+      sql`select to_char(date_trunc(${unit}, o.confirmed_at at time zone 'UTC'),
           ${groupBy === 'day' ? 'YYYY-MM-DD' : 'YYYY-MM'}) as "period",
         count(*)::int as "orders", coalesce(sum(o.total_cents), 0)::float8 as "totalCents"
       from sales_orders o where ${inRange} group by 1 order by 1`,
