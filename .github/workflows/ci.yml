@@ -39,6 +39,7 @@ jobs:
       - name: Create the test database
         run: PGPASSWORD=tienda psql -h localhost -U tienda -d tienda -c 'CREATE DATABASE tienda_test'
       - run: pnpm lint
+      - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm test:e2e
       - run: pnpm build
