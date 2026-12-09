@@ -9,7 +9,7 @@ import * as schema from './schema/index.js';
 /**
  * Demo seed (never for production): two businesses with two branches each,
  * a platform superadmin and one user per role, plus a small demo catalog
- * (suppliers, materials, products with stock). Idempotent by slug/email.
+ * (suppliers, materials, customers, products with stock). Idempotent by slug/email.
  */
 if (existsSync('.env')) {
   process.loadEnvFile('.env');
@@ -157,6 +157,33 @@ async function seedTenant(tenant: DemoTenant, passwordHash: string) {
   console.info(`+ ${tenant.slug} seeded`);
 }
 
+async function seedCustomersIfMissing(tenantId: string) {
+  const [existing] = await db
+    .select({ id: schema.customers.id })
+    .from(schema.customers)
+    .where(eq(schema.customers.tenantId, tenantId))
+    .limit(1);
+  if (existing) {
+    return;
+  }
+
+  await db.insert(schema.customers).values([
+    {
+      tenantId,
+      name: 'Ana Pérez',
+      email: 'ana.perez@cliente.demo',
+      phone: '+1 555 0201',
+    },
+    {
+      tenantId,
+      name: 'Club Deportivo Norte',
+      document: 'RUC-0001',
+      address: 'Av. Central 100',
+    },
+  ]);
+  console.info('+ customers seeded');
+}
+
 /** Demo catalog: skipped when the business already has suppliers. */
 async function seedCatalog(slug: string) {
   const [tenant] = await db
@@ -174,6 +201,7 @@ async function seedCatalog(slug: string) {
     .limit(1);
   if (hasData) {
     console.info(`= ${slug} catalog already seeded`);
+    await seedCustomersIfMissing(tenant.id);
     return;
   }
   const [branch] = await db
@@ -261,6 +289,21 @@ async function seedCatalog(slug: string) {
         });
       }
     }
+
+    await transaction.insert(schema.customers).values([
+      {
+        tenantId,
+        name: 'Ana Pérez',
+        email: 'ana.perez@cliente.demo',
+        phone: '+1 555 0201',
+      },
+      {
+        tenantId,
+        name: 'Club Deportivo Norte',
+        document: 'RUC-0001',
+        address: 'Av. Central 100',
+      },
+    ]);
 
     const demoProducts = [
       {

@@ -6,6 +6,13 @@ import {
   TenantSwitchedAuditHandler,
   UserSignedInAuditHandler,
 } from './auth-audit.handlers.js';
+import {
+  OrderCancelledAuditHandler,
+  OrderConfirmedAuditHandler,
+  OrderDeliveredAuditHandler,
+  OrderExchangedAuditHandler,
+  PaymentRegisteredAuditHandler,
+} from './sales-audit.handlers.js';
 
 @Module({
   imports: [CqrsModule],
@@ -14,6 +21,11 @@ import {
     BusinessRegisteredAuditHandler,
     UserSignedInAuditHandler,
     TenantSwitchedAuditHandler,
+    OrderConfirmedAuditHandler,
+    OrderCancelledAuditHandler,
+    OrderDeliveredAuditHandler,
+    PaymentRegisteredAuditHandler,
+    OrderExchangedAuditHandler,
   ],
 })
 export class AuditModule {}
