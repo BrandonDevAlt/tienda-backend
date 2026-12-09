@@ -2,7 +2,7 @@ import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, asc, count, desc, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 import { isCheckViolation, isUniqueViolation } from '../common/db-errors.js';
 import { likePattern } from '../common/stock.schemas.js';
-import type { Database } from '../database/database.js';
+import type { Database, DatabaseTransaction } from '../database/database.js';
 import {
   branches,
   inventoryMovements,
@@ -51,9 +51,22 @@ const movementColumns = {
   occurredAt: inventoryMovements.occurredAt,
 };
 
-class InsufficientStock extends Error {}
+export class InsufficientStock extends Error {}
 
-type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+type Transaction = DatabaseTransaction;
+
+export function translateMovementError(error: unknown): MovementResult {
+  if (
+    error instanceof InsufficientStock ||
+    isCheckViolation(error, 'variant_stock_quantity_check')
+  ) {
+    return { status: 'insufficient_stock' };
+  }
+  if (isUniqueViolation(error, 'inventory_movements_reverses_unique')) {
+    return { status: 'already_reversed' };
+  }
+  throw error;
+}
 
 /** Every query is scoped by `tenant_id`; a foreign id is indistinguishable from a missing one. */
 export class InventoryRepository {
@@ -205,74 +218,73 @@ export class InventoryRepository {
     } = {},
   ): Promise<MovementResult> {
     try {
-      return await this.database.transaction(async (transaction) => {
-        const [variant] = await transaction
-          .select({ id: productVariants.id })
-          .from(productVariants)
-          .where(
-            and(
-              eq(productVariants.tenantId, tenantId),
-              eq(productVariants.id, input.variantId),
-              isNull(productVariants.deletedAt),
-            ),
-          )
-          .limit(1);
-        const [branch] = await transaction
-          .select({ id: branches.id })
-          .from(branches)
-          .where(
-            and(
-              eq(branches.tenantId, tenantId),
-              eq(branches.id, input.branchId),
-            ),
-          )
-          .limit(1);
-        if (!variant || !branch) {
-          return { status: 'not_found' } as const;
-        }
-
-        const [movement] = await transaction
-          .insert(inventoryMovements)
-          .values({
-            tenantId,
-            branchId: input.branchId,
-            variantId: input.variantId,
-            direction: input.direction,
-            quantity: input.quantity,
-            reason: extra.reason ?? input.reason,
-            reference: input.reference ?? null,
-            note: input.note ?? null,
-            reversesMovementId: extra.reversesMovementId ?? null,
-            createdBy: userId,
-          })
-          .returning(movementColumns);
-        if (!movement) {
-          throw new Error('Movement insert returned no row');
-        }
-
-        const delta =
-          input.direction === 'in' ? input.quantity : -input.quantity;
-        const stock = await this.applyDelta(
-          transaction,
-          tenantId,
-          input,
-          delta,
-        );
-
-        return { status: 'ok', movement, stock } as const;
-      });
+      return await this.database.transaction((transaction) =>
+        this.recordWithin(transaction, tenantId, userId, input, extra),
+      );
     } catch (error) {
-      if (
-        error instanceof InsufficientStock ||
-        isCheckViolation(error, 'variant_stock_quantity_check')
-      ) {
-        return { status: 'insufficient_stock' };
-      }
-      if (isUniqueViolation(error, 'inventory_movements_reverses_unique')) {
-        return { status: 'already_reversed' };
-      }
-      throw error;
+      return translateMovementError(error);
     }
+  }
+
+  /**
+   * The movement + stock change on an existing transaction. Throws on
+   * insufficient stock or a double reversal; the caller decides how to roll back.
+   */
+  async recordWithin(
+    transaction: Transaction,
+    tenantId: string,
+    userId: string,
+    input: RecordMovementInput,
+    extra: {
+      reason?: MovementView['reason'];
+      reversesMovementId?: string;
+    } = {},
+  ): Promise<MovementResult> {
+    const [variant] = await transaction
+      .select({ id: productVariants.id })
+      .from(productVariants)
+      .where(
+        and(
+          eq(productVariants.tenantId, tenantId),
+          eq(productVariants.id, input.variantId),
+          isNull(productVariants.deletedAt),
+        ),
+      )
+      .limit(1);
+    const [branch] = await transaction
+      .select({ id: branches.id })
+      .from(branches)
+      .where(
+        and(eq(branches.tenantId, tenantId), eq(branches.id, input.branchId)),
+      )
+      .limit(1);
+    if (!variant || !branch) {
+      return { status: 'not_found' };
+    }
+
+    const [movement] = await transaction
+      .insert(inventoryMovements)
+      .values({
+        tenantId,
+        branchId: input.branchId,
+        variantId: input.variantId,
+        direction: input.direction,
+        quantity: input.quantity,
+        reason: extra.reason ?? input.reason,
+        reference: input.reference ?? null,
+        note: input.note ?? null,
+        reversesMovementId: extra.reversesMovementId ?? null,
+        createdBy: userId,
+      })
+      .returning(movementColumns);
+    if (!movement) {
+      throw new Error('Movement insert returned no row');
+    }
+
+    const delta = input.direction === 'in' ? input.quantity : -input.quantity;
+    const stock = await this.applyDelta(transaction, tenantId, input, delta);
+
+    return { status: 'ok', movement, stock };
   }
 
   /** Compensates a movement with an inverse one; originals are never touched. */

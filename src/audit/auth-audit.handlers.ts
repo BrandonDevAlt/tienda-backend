@@ -10,7 +10,7 @@ import { AuditRepository, type AuditEntry } from './audit.repository.js';
 const logger = new Logger('Audit');
 
 // Event handlers are not covered by the HTTP exception filter: they own their errors.
-async function safeRecord(
+export async function safeRecord(
   repository: AuditRepository,
   entry: AuditEntry,
 ): Promise<void> {
