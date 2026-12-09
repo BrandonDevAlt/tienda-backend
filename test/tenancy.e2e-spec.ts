@@ -164,7 +164,8 @@ describe('Tenancy and authorization (e2e)', () => {
     const b = await registerOwner(ctx, 'switch-b');
     const shared = await addMember(ctx, a.tenantId, 'shared', ['admin']);
     // Same user also belongs to business B.
-    const { memberships } = await import('../src/database/schema/index.js');
+    const { memberships } =
+      await import('../src/shared/database/schema/index.js');
     await ctx.db
       .insert(memberships)
       .values({ userId: shared.userId, tenantId: b.tenantId });

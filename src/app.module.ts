@@ -10,21 +10,21 @@ import { CqrsModule } from '@nestjs/cqrs';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { AuthorizationModule } from '@nestjs/authorization';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
-import { envSchema, type Env } from './config/env.schema.js';
-import { DatabaseModule } from './database/database.module.js';
-import { HealthModule } from './health/health.module.js';
-import { AuditModule } from './audit/audit.module.js';
-import { AuthModule } from './auth/auth.module.js';
-import { CustomersModule } from './customers/customers.module.js';
-import { DeliveriesModule } from './deliveries/deliveries.module.js';
-import { ProductionModule } from './production/production.module.js';
-import { OrdersModule } from './orders/orders.module.js';
-import { CatalogModule } from './catalog/catalog.module.js';
-import { InventoryModule } from './inventory/inventory.module.js';
-import { MaterialsModule } from './materials/materials.module.js';
-import { SuppliersModule } from './suppliers/suppliers.module.js';
-import { TenantsModule } from './tenants/tenants.module.js';
-import { RequestIdMiddleware } from './common/middleware/request-id.middleware.js';
+import { envSchema, type Env } from './shared/config/env.schema.js';
+import { DatabaseModule } from './shared/database/database.module.js';
+import { HealthModule } from './shared/health/health.module.js';
+import { AuditModule } from './modules/audit/audit.module.js';
+import { AuthModule } from './modules/auth/auth.module.js';
+import { CustomersModule } from './modules/customers/customers.module.js';
+import { DeliveriesModule } from './modules/deliveries/deliveries.module.js';
+import { ProductionModule } from './modules/production/production.module.js';
+import { OrdersModule } from './modules/orders/orders.module.js';
+import { CatalogModule } from './modules/catalog/catalog.module.js';
+import { InventoryModule } from './modules/inventory/inventory.module.js';
+import { MaterialsModule } from './modules/materials/materials.module.js';
+import { SuppliersModule } from './modules/suppliers/suppliers.module.js';
+import { TenantsModule } from './modules/tenants/tenants.module.js';
+import { RequestIdMiddleware } from './shared/common/middleware/request-id.middleware.js';
 
 @Module({
   imports: [

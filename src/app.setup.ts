@@ -7,8 +7,8 @@ import {
   type INestApplication,
 } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
-import type { Env } from './config/env.schema.js';
+import { HttpExceptionFilter } from './shared/common/filters/http-exception.filter.js';
+import type { Env } from './shared/config/env.schema.js';
 
 /** Shared by `main.ts` and the e2e tests so both exercise the same HTTP setup. */
 export function configureApp(app: INestApplication): void {

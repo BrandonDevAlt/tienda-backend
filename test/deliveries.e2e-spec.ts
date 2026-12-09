@@ -1,5 +1,5 @@
 import { and, eq } from 'drizzle-orm';
-import { auditLog } from '../src/database/schema/index.js';
+import { auditLog } from '../src/shared/database/schema/index.js';
 import {
   addMember,
   createTestApp,

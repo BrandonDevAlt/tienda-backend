@@ -2,8 +2,8 @@ import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 import { configureApp } from './app.setup.js';
-import { AppLogger } from './common/logging/app-logger.js';
-import type { Env } from './config/env.schema.js';
+import { AppLogger } from './shared/common/logging/app-logger.js';
+import type { Env } from './shared/config/env.schema.js';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
