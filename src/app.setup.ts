@@ -48,5 +48,27 @@ export function configureApp(app: INestApplication): void {
     raw: ['json'],
     jsonDocumentUrl: 'openapi.json',
   });
-  app.use('/reference', apiReference({ spec: { url: '/openapi.json' } }));
+  // Scalar loads its bundle from jsDelivr and boots with an inline module
+  // script, which the strict default CSP blocks. Relax it for this page only.
+  app.use(
+    '/reference',
+    helmet({
+      contentSecurityPolicy: {
+        useDefaults: false,
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net'],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https:'],
+          fontSrc: ["'self'", 'https:', 'data:'],
+          imgSrc: ["'self'", 'data:', 'https:'],
+          connectSrc: ["'self'", 'https:'],
+          workerSrc: ["'self'", 'blob:'],
+          objectSrc: ["'none'"],
+          baseUri: ["'self'"],
+          frameAncestors: ["'self'"],
+        },
+      },
+    }),
+    apiReference({ spec: { url: '/openapi.json' } }),
+  );
 }
