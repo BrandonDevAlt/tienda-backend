@@ -217,9 +217,16 @@ export class OrdersRepository {
     orderId: string,
     items: NewItem[],
   ): Promise<void> {
-    await db
-      .insert(salesOrderItems)
-      .values(items.map((item) => ({ tenantId, orderId, ...item })));
+    // Rows of one statement share `created_at`; a 1 ms step keeps the order they were sent in.
+    const base = Date.now();
+    await db.insert(salesOrderItems).values(
+      items.map((item, index) => ({
+        tenantId,
+        orderId,
+        ...item,
+        createdAt: new Date(base + index),
+      })),
+    );
   }
 
   async deleteItems(

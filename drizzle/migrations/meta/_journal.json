@@ -36,6 +36,13 @@
       "when": 1796830892742,
       "tag": "0004_thin_warbound",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796832442966,
+      "tag": "0005_sad_eternals",
+      "breakpoints": true
     }
   ]
 }

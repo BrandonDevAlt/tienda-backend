@@ -5,6 +5,10 @@ import {
   DeliveryFailedEvent,
 } from '../../shared/contracts/events/distribution.events.js';
 import {
+  ExpenseRecordedEvent,
+  ExpenseVoidedEvent,
+} from '../../shared/contracts/events/finance.events.js';
+import {
   ProductionCancelledEvent,
   ProductionCompletedEvent,
   ProductionStartedEvent,
@@ -123,6 +127,42 @@ export class DeliveryFailedAuditHandler implements IEventHandler<DeliveryFailedE
         orderId: event.orderId,
         reason: event.reason,
       },
+      occurredAt: event.occurredAt,
+    });
+  }
+}
+
+@EventsHandler(ExpenseRecordedEvent)
+export class ExpenseRecordedAuditHandler implements IEventHandler<ExpenseRecordedEvent> {
+  constructor(private readonly audit: AuditRepository) {}
+
+  handle(event: ExpenseRecordedEvent): Promise<void> {
+    return safeRecord(this.audit, {
+      eventId: event.eventId,
+      tenantId: event.tenantId,
+      actorUserId: event.userId,
+      action: 'expense.recorded',
+      metadata: {
+        expenseId: event.expenseId,
+        category: event.category,
+        amountCents: event.amountCents,
+      },
+      occurredAt: event.occurredAt,
+    });
+  }
+}
+
+@EventsHandler(ExpenseVoidedEvent)
+export class ExpenseVoidedAuditHandler implements IEventHandler<ExpenseVoidedEvent> {
+  constructor(private readonly audit: AuditRepository) {}
+
+  handle(event: ExpenseVoidedEvent): Promise<void> {
+    return safeRecord(this.audit, {
+      eventId: event.eventId,
+      tenantId: event.tenantId,
+      actorUserId: event.userId,
+      action: 'expense.voided',
+      metadata: { expenseId: event.expenseId, amountCents: event.amountCents },
       occurredAt: event.occurredAt,
     });
   }
