@@ -13,6 +13,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { envSchema, type Env } from './config/env.schema.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
+import { AuditModule } from './audit/audit.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware.js';
 
@@ -74,6 +75,7 @@ import { RequestIdMiddleware } from './common/middleware/request-id.middleware.j
     AuthorizationModule.forRoot(),
     HealthModule,
     AuthModule,
+    AuditModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

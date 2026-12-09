@@ -4,7 +4,8 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { PasswordHasher, SignInService } from '@nestjs/authentication';
-import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
+import { CommandHandler, EventBus, type ICommandHandler } from '@nestjs/cqrs';
+import { UserSignedInEvent } from '../../contracts/events/auth.events.js';
 import { USER_PORT, type UserPort } from '../../contracts/ports/user.port.js';
 import { SignInCommand } from './sign-in.command.js';
 
@@ -19,6 +20,8 @@ export class SignInHandler implements ICommandHandler<SignInCommand> {
     >,
     @Inject(SignInService)
     private readonly signInService: Pick<SignInService, 'signIn'>,
+    @Inject(EventBus)
+    private readonly events: Pick<EventBus, 'publish'>,
   ) {}
 
   async execute(command: SignInCommand) {
@@ -49,6 +52,10 @@ export class SignInHandler implements ICommandHandler<SignInCommand> {
     }
 
     await this.signInService.signIn(credentials.id, { method: 'password' });
+
+    this.events.publish(
+      new UserSignedInEvent(user.activeTenantId ?? null, user.id, 'session'),
+    );
 
     return { user };
   }

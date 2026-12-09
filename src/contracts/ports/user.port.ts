@@ -1,9 +1,5 @@
 export type TenantRole =
-  | 'owner'
-  | 'admin'
-  | 'sales'
-  | 'production'
-  | 'delivery';
+  'owner' | 'admin' | 'sales' | 'production' | 'delivery';
 
 export interface TenantMembership {
   tenantId: string;

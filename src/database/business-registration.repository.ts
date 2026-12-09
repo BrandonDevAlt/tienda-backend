@@ -44,9 +44,7 @@ function createTenantSlug(name: string): string {
   return `${slug}-${randomUUID().slice(0, 8)}`;
 }
 
-export class BusinessRegistrationRepository
-  implements BusinessRegistrationPort
-{
+export class BusinessRegistrationRepository implements BusinessRegistrationPort {
   constructor(@InjectDrizzle() private readonly database: Database) {}
 
   async register(input: Parameters<BusinessRegistrationPort['register']>[0]) {
