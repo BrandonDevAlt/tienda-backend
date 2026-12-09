@@ -15,14 +15,13 @@ async function bootstrap(): Promise<void> {
 
   app.enableShutdownHooks();
   app.use(helmet());
-  app.enableCors({
-    origin: config
-      .getOrThrow<string>('CORS_ORIGINS')
-      .split(',')
-      .map((origin) => origin.trim())
-      .filter(Boolean),
-    credentials: true,
-  });
+  const trustedOrigins = config
+    .getOrThrow<string>('CORS_ORIGINS')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  app.enableCors({ origin: trustedOrigins, credentials: true });
+  app.enableCsrfProtection({ trustedOrigins });
   app.setGlobalPrefix(apiPrefix, {
     exclude: [
       { path: 'openapi.json', method: RequestMethod.ALL },

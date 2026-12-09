@@ -4,9 +4,12 @@ import { UsersModule } from '../users/users.module.js';
 import { MailAdapterModule } from '../mail/mail.module.js';
 import { AuthController } from './auth.controller.js';
 import { AuthPolicy } from './auth.policy.js';
+import { AppPasswordResetHandler } from './password-reset.handler.js';
 import { AppEmailVerificationHandler } from './email-verification.handler.js';
 import { DrizzleAuthenticationStore } from './authentication.store.js';
 import { SessionAuthProvider } from './session-auth.provider.js';
+import { RequestPasswordResetHandler } from './commands/request-password-reset.handler.js';
+import { ResetPasswordHandler } from './commands/reset-password.handler.js';
 import { SendVerificationHandler } from './commands/send-verification.handler.js';
 import { SignInHandler } from './commands/sign-in.handler.js';
 import { SignOutEverywhereHandler } from './commands/sign-out-everywhere.handler.js';
@@ -22,6 +25,9 @@ import { GetMeHandler } from './queries/get-me.handler.js';
   providers: [
     AuthPolicy,
     AppEmailVerificationHandler,
+    AppPasswordResetHandler,
+    RequestPasswordResetHandler,
+    ResetPasswordHandler,
     DrizzleAuthenticationStore,
     SessionAuthProvider,
     SendVerificationHandler,

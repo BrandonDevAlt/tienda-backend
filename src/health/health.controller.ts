@@ -1,4 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
+import { Public } from '@nestjs/authentication';
+import { Can } from '@nestjs/authorization';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import {
   HealthCheck,
@@ -21,6 +23,8 @@ export class HealthController {
   ) {}
 
   @Get()
+  @Public()
+  @Can.Anyone()
   @HealthCheck()
   @ApiOperation({ summary: 'Comprueba la salud de la API y sus dependencias' })
   check() {
