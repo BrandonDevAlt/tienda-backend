@@ -6,6 +6,7 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
@@ -63,7 +64,7 @@ export const memberships = pgTable(
       table.tenantId,
       table.userId,
     ),
-    uniqueIndex('memberships_tenant_id_unique').on(table.tenantId, table.id),
+    unique('memberships_tenant_id_unique').on(table.tenantId, table.id),
     index('memberships_user_id_index').on(table.userId),
     index('memberships_tenant_id_index').on(table.tenantId),
     foreignKey({

@@ -25,4 +25,25 @@ describe('envSchema', () => {
 
     expect(result.success).toBe(false);
   });
+
+  it('rejects the log mail transport in production', () => {
+    const result = envSchema.safeParse({
+      ...validDevelopmentEnv,
+      NODE_ENV: 'production',
+      COOKIE_SECURE: 'true',
+      JWT_SECRET: 'a'.repeat(32),
+      MAIL_TRANSPORT: 'log',
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it('requires an SMTP URL whenever the SMTP transport is selected', () => {
+    const result = envSchema.safeParse({
+      ...validDevelopmentEnv,
+      MAIL_TRANSPORT: 'smtp',
+    });
+
+    expect(result.success).toBe(false);
+  });
 });
