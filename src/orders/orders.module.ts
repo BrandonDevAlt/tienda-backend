@@ -10,6 +10,8 @@ import {
   UpdateOrderHandler,
 } from './commands/order.handlers.js';
 import { RegisterPaymentHandler } from './commands/payment.handlers.js';
+import { ORDER_FULFILLMENT_PORT } from '../contracts/ports/order-fulfillment.port.js';
+import { OrdersAdapter } from './orders.adapter.js';
 import { OrdersController } from './orders.controller.js';
 import { OrdersPolicy } from './orders.policy.js';
 import { OrdersRepository } from './orders.repository.js';
@@ -26,6 +28,8 @@ import {
   providers: [
     OrdersPolicy,
     OrdersRepository,
+    OrdersAdapter,
+    { provide: ORDER_FULFILLMENT_PORT, useExisting: OrdersAdapter },
     CreateOrderHandler,
     UpdateOrderHandler,
     ConfirmOrderHandler,
@@ -37,5 +41,6 @@ import {
     GetOrderHandler,
     GetReceiptHandler,
   ],
+  exports: [ORDER_FULFILLMENT_PORT],
 })
 export class OrdersModule {}

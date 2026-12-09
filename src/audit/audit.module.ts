@@ -7,6 +7,14 @@ import {
   UserSignedInAuditHandler,
 } from './auth-audit.handlers.js';
 import {
+  DeliveryConfirmedAuditHandler,
+  DeliveryDispatchedAuditHandler,
+  DeliveryFailedAuditHandler,
+  ProductionCancelledAuditHandler,
+  ProductionCompletedAuditHandler,
+  ProductionStartedAuditHandler,
+} from './operations-audit.handlers.js';
+import {
   OrderCancelledAuditHandler,
   OrderConfirmedAuditHandler,
   OrderDeliveredAuditHandler,
@@ -26,6 +34,12 @@ import {
     OrderDeliveredAuditHandler,
     PaymentRegisteredAuditHandler,
     OrderExchangedAuditHandler,
+    ProductionStartedAuditHandler,
+    ProductionCompletedAuditHandler,
+    ProductionCancelledAuditHandler,
+    DeliveryDispatchedAuditHandler,
+    DeliveryConfirmedAuditHandler,
+    DeliveryFailedAuditHandler,
   ],
 })
 export class AuditModule {}

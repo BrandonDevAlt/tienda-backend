@@ -10,7 +10,7 @@ export interface MoveStockInput {
   userId: string;
   branchId: string;
   direction: 'in' | 'out';
-  reason: 'sale' | 'return';
+  reason: 'sale' | 'return' | 'production';
   /** Free-form origin, e.g. the receipt number. */
   reference: string;
   lines: StockLine[];
