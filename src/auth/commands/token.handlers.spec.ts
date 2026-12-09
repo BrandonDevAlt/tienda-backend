@@ -52,6 +52,7 @@ describe('IssueTokensHandler', () => {
       createUsers(),
       { verify: vi.fn().mockResolvedValue(true) },
       { issue },
+      { publish: vi.fn() },
     );
 
     const result = await handler.execute(
@@ -73,11 +74,13 @@ describe('IssueTokensHandler', () => {
       }),
       { verify },
       { issue: vi.fn() },
+      { publish: vi.fn() },
     );
     const wrong = new IssueTokensHandler(
       createUsers(),
       { verify },
       { issue: vi.fn() },
+      { publish: vi.fn() },
     );
 
     await expect(
@@ -100,6 +103,7 @@ describe('IssueTokensHandler', () => {
       }),
       { verify: vi.fn().mockResolvedValue(true) },
       { issue: vi.fn() },
+      { publish: vi.fn() },
     );
 
     await expect(

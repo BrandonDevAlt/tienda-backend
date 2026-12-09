@@ -10,6 +10,10 @@ export default defineConfig({
   dialect: 'postgresql',
   schema: './src/database/schema/index.ts',
   out: './drizzle/migrations',
+  migrations: {
+    schema: "drizzle",
+    table: "migrations",
+  },
   dbCredentials: {
     url: process.env.DATABASE_URL ?? '',
   },

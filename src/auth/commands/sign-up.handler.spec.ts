@@ -27,6 +27,7 @@ describe('SignUpHandler', () => {
       registration,
       passwordHasher,
       emailVerification,
+      { publish: vi.fn() },
     );
 
     await expect(
@@ -76,6 +77,7 @@ describe('SignUpHandler', () => {
       registration,
       passwordHasher,
       emailVerification,
+      { publish: vi.fn() },
     );
 
     await expect(

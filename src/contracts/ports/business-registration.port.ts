@@ -23,6 +23,4 @@ export class RegistrationEmailAlreadyExistsError extends Error {
   }
 }
 
-export const BUSINESS_REGISTRATION_PORT = Symbol(
-  'BUSINESS_REGISTRATION_PORT',
-);
+export const BUSINESS_REGISTRATION_PORT = Symbol('BUSINESS_REGISTRATION_PORT');

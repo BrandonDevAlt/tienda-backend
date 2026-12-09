@@ -21,7 +21,9 @@ describe('SwitchTenantHandler', () => {
     };
     const setActiveContext = vi.fn();
     const tenantContext: TenantContextPort = { setActiveContext };
-    const handler = new SwitchTenantHandler(users, tenantContext);
+    const handler = new SwitchTenantHandler(users, tenantContext, {
+      publish: vi.fn(),
+    });
 
     await expect(
       handler.execute(
@@ -58,7 +60,9 @@ describe('SwitchTenantHandler', () => {
     };
     const setActiveContext = vi.fn().mockResolvedValue(true);
     const tenantContext: TenantContextPort = { setActiveContext };
-    const handler = new SwitchTenantHandler(users, tenantContext);
+    const handler = new SwitchTenantHandler(users, tenantContext, {
+      publish: vi.fn(),
+    });
 
     await expect(
       handler.execute(

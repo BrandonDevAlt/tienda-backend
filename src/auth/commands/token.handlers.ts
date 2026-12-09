@@ -5,7 +5,8 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { PasswordHasher, TokenService } from '@nestjs/authentication';
-import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
+import { CommandHandler, EventBus, type ICommandHandler } from '@nestjs/cqrs';
+import { UserSignedInEvent } from '../../contracts/events/auth.events.js';
 import { USER_PORT, type UserPort } from '../../contracts/ports/user.port.js';
 import {
   IssueTokensCommand,
@@ -21,6 +22,8 @@ export class IssueTokensHandler implements ICommandHandler<IssueTokensCommand> {
     private readonly passwordHasher: Pick<PasswordHasher, 'verify'>,
     @Inject(TokenService)
     private readonly tokens: Pick<TokenService, 'issue'>,
+    @Inject(EventBus)
+    private readonly events: Pick<EventBus, 'publish'>,
   ) {}
 
   async execute(command: IssueTokensCommand) {
@@ -49,6 +52,10 @@ export class IssueTokensHandler implements ICommandHandler<IssueTokensCommand> {
       method: 'password',
       claims: user.activeTenantId ? { tenantId: user.activeTenantId } : {},
     });
+
+    this.events.publish(
+      new UserSignedInEvent(user.activeTenantId ?? null, user.id, 'token'),
+    );
 
     return { ...issued, user };
   }

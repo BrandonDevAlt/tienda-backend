@@ -3,7 +3,8 @@ import {
   EmailVerificationService,
   PasswordHasher,
 } from '@nestjs/authentication';
-import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
+import { CommandHandler, EventBus, type ICommandHandler } from '@nestjs/cqrs';
+import { BusinessRegisteredEvent } from '../../contracts/events/auth.events.js';
 import {
   BUSINESS_REGISTRATION_PORT,
   RegistrationEmailAlreadyExistsError,
@@ -20,6 +21,8 @@ export class SignUpHandler implements ICommandHandler<SignUpCommand> {
     private readonly passwordHasher: Pick<PasswordHasher, 'hash'>,
     @Inject(EmailVerificationService)
     private readonly emailVerification: Pick<EmailVerificationService, 'send'>,
+    @Inject(EventBus)
+    private readonly events: Pick<EventBus, 'publish'>,
   ) {}
 
   async execute(command: SignUpCommand) {
@@ -49,6 +52,14 @@ export class SignUpHandler implements ICommandHandler<SignUpCommand> {
       id: registration.userId,
       email: input.email,
     });
+
+    this.events.publish(
+      new BusinessRegisteredEvent(
+        registration.tenantId,
+        registration.userId,
+        registration.branchId,
+      ),
+    );
 
     return {
       ...registration,

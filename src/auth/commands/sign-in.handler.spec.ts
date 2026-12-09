@@ -22,7 +22,9 @@ describe('SignInHandler', () => {
     };
     const signIn = vi.fn();
     const signInService: Pick<SignInService, 'signIn'> = { signIn };
-    const handler = new SignInHandler(users, passwordHasher, signInService);
+    const handler = new SignInHandler(users, passwordHasher, signInService, {
+      publish: vi.fn(),
+    });
 
     await expect(
       handler.execute(
@@ -56,7 +58,9 @@ describe('SignInHandler', () => {
     };
     const signIn = vi.fn();
     const signInService: Pick<SignInService, 'signIn'> = { signIn };
-    const handler = new SignInHandler(users, passwordHasher, signInService);
+    const handler = new SignInHandler(users, passwordHasher, signInService, {
+      publish: vi.fn(),
+    });
 
     await expect(
       handler.execute(
