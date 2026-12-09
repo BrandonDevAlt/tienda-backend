@@ -23,6 +23,6 @@ COPY --chown=bun:bun package.json ./
 USER bun
 EXPOSE 3000
 
-# Apply pending migrations (one-off): docker run --rm --env-file .env <image> bun run db:migrate:prod
-# Start the API:
-CMD ["bun", "dist/main.js"]
+# Apply pending migrations with the Drizzle migrator (idempotent), then start the API.
+# To run only the migrations: docker run --rm --env-file .env <image> bun run db:migrate:prod
+CMD ["sh", "-c", "bun dist/shared/database/migrate.js && exec bun dist/main.js"]

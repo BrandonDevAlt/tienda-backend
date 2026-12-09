@@ -40,13 +40,14 @@ Imagen basada en `oven/bun` (multi-stage: compila con SWC y deja solo dependenci
 ```bash
 docker build -t texflare-backend .
 
-# 1) Aplicar migraciones (sin drizzle-kit; usa el migrador de Drizzle)
-docker run --rm --env-file .env texflare-backend bun run db:migrate:prod
-
-# 2) Arrancar la API
+# Aplica las migraciones pendientes y arranca la API
 docker run -d -p 3000:3000 --env-file .env texflare-backend
+
+# Solo migraciones (sin arrancar la API)
+docker run --rm --env-file .env texflare-backend bun run db:migrate:prod
 ```
 
+- El `CMD` de la imagen ejecuta `dist/shared/database/migrate.js` antes de `dist/main.js`: si una migración falla, el contenedor no arranca.
 - `src/shared/database/migrate.ts` aplica `drizzle/migrations` con el mismo journal que `drizzle.config.ts` (`drizzle.migrations`); es idempotente. Localmente: `bun run build && bun run db:migrate:run`.
 - Con `NODE_ENV=production` (la imagen lo fija) la app exige `COOKIE_SECURE=true`, `THROTTLE_ENABLED=true`, `MAIL_PROVIDER` distinto de `log` y `JWT_SECRET` de 32+ caracteres.
 - `bun.lock` no se versiona, así que la imagen resuelve dependencias con `bun install` al construir.
