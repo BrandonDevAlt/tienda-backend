@@ -106,6 +106,22 @@ describe('Auth (e2e)', () => {
       .expect(409);
   });
 
+  it('reports validation errors with path and message details', async () => {
+    const response = await request(ctx.app.getHttpServer())
+      .post('/api/v1/auth/sign-in')
+      .send({ email: 'not-an-email' })
+      .expect(400);
+
+    expect(response.body).toMatchObject({
+      error: {
+        code: 'VALIDATION_ERROR',
+        details: expect.arrayContaining([
+          expect.objectContaining({ path: 'email' }),
+        ]),
+      },
+    });
+  });
+
   it('returns 401 without credentials and the standard error shape', async () => {
     const response = await request(ctx.app.getHttpServer())
       .get('/api/v1/branches')
