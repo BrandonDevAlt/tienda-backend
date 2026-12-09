@@ -26,6 +26,7 @@ import {
   salesOrders,
   tenants,
 } from '../database/schema/index.js';
+import type { DeliverableOrder } from '../contracts/ports/order-fulfillment.port.js';
 import type { ListOrdersFilter } from './orders.schemas.js';
 import { paymentStatus } from './orders.rules.js';
 
@@ -332,6 +333,41 @@ export class OrdersRepository {
     }
 
     return row.value;
+  }
+
+  /** Order summary for distribution: balance and where to deliver. */
+  async deliveryInfo(
+    db: Executor,
+    tenantId: string,
+    orderId: string,
+  ): Promise<DeliverableOrder | null> {
+    const [row] = await db
+      .select({
+        id: salesOrders.id,
+        branchId: salesOrders.branchId,
+        number: salesOrders.number,
+        status: salesOrders.status,
+        totalCents: salesOrders.totalCents,
+        customerName: customers.name,
+        customerAddress: customers.address,
+      })
+      .from(salesOrders)
+      .leftJoin(
+        customers,
+        and(
+          eq(customers.tenantId, salesOrders.tenantId),
+          eq(customers.id, salesOrders.customerId),
+        ),
+      )
+      .where(
+        and(eq(salesOrders.tenantId, tenantId), eq(salesOrders.id, orderId)),
+      )
+      .limit(1);
+    if (!row) {
+      return null;
+    }
+
+    return { ...row, paidCents: await this.paidCents(db, tenantId, orderId) };
   }
 
   async paidCents(

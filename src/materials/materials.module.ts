@@ -7,6 +7,8 @@ import {
   ReverseMaterialMovementHandler,
   UpdateMaterialHandler,
 } from './commands/material.handlers.js';
+import { MATERIALS_PORT } from '../contracts/ports/materials.port.js';
+import { MaterialsAdapter } from './materials.adapter.js';
 import {
   MaterialMovementsController,
   MaterialsController,
@@ -26,6 +28,8 @@ import {
   providers: [
     MaterialsPolicy,
     MaterialsRepository,
+    MaterialsAdapter,
+    { provide: MATERIALS_PORT, useExisting: MaterialsAdapter },
     CreateMaterialHandler,
     UpdateMaterialHandler,
     DeleteMaterialHandler,
@@ -36,5 +40,6 @@ import {
     ListMaterialAlertsHandler,
     ListMaterialMovementsHandler,
   ],
+  exports: [MATERIALS_PORT],
 })
 export class MaterialsModule {}

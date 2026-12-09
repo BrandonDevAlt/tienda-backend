@@ -16,6 +16,8 @@ import { HealthModule } from './health/health.module.js';
 import { AuditModule } from './audit/audit.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { CustomersModule } from './customers/customers.module.js';
+import { DeliveriesModule } from './deliveries/deliveries.module.js';
+import { ProductionModule } from './production/production.module.js';
 import { OrdersModule } from './orders/orders.module.js';
 import { CatalogModule } from './catalog/catalog.module.js';
 import { InventoryModule } from './inventory/inventory.module.js';
@@ -90,6 +92,8 @@ import { RequestIdMiddleware } from './common/middleware/request-id.middleware.j
     CatalogModule,
     CustomersModule,
     OrdersModule,
+    ProductionModule,
+    DeliveriesModule,
     InventoryModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
