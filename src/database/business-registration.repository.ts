@@ -55,6 +55,7 @@ export class BusinessRegistrationRepository implements BusinessRegistrationPort 
           .values({
             email: input.email.trim().toLowerCase(),
             passwordHash: input.passwordHash,
+            emailVerified: input.emailVerified ?? false,
           })
           .returning({ id: users.id });
 

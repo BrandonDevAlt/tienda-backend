@@ -4,6 +4,8 @@ export interface RegisterBusinessInput {
   businessName: string;
   branchName: string;
   branchAddress?: string;
+  /** Accounts created by the platform superadmin skip email verification (ADR-0003 §7.10). */
+  emailVerified?: boolean;
 }
 
 export interface RegisteredBusiness {
