@@ -10,7 +10,9 @@ async function bootstrap(): Promise<void> {
   const config = app.get(ConfigService<Env, true>);
   app.useLogger(
     new AppLogger({
-      level: config.getOrThrow<'debug' | 'info' | 'warn' | 'error'>('LOG_LEVEL'),
+      level: config.getOrThrow<'debug' | 'info' | 'warn' | 'error'>(
+        'LOG_LEVEL',
+      ),
       json: config.getOrThrow<string>('NODE_ENV') === 'production',
     }),
   );
