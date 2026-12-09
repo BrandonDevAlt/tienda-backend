@@ -16,6 +16,8 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import type { AuthenticatedUser } from '../contracts/ports/user.port.js';
 import {
+  forgotPasswordSchema,
+  resetPasswordSchema,
   signInSchema,
   signUpSchema,
   switchTenantSchema,
@@ -26,6 +28,8 @@ import { SignInCommand } from './commands/sign-in.command.js';
 import { SignOutCommand } from './commands/sign-out.command.js';
 import { SignOutEverywhereCommand } from './commands/sign-out-everywhere.command.js';
 import { SignUpCommand } from './commands/sign-up.command.js';
+import { RequestPasswordResetCommand } from './commands/request-password-reset.command.js';
+import { ResetPasswordCommand } from './commands/reset-password.command.js';
 import { SendVerificationCommand } from './commands/send-verification.command.js';
 import { SwitchTenantCommand } from './commands/switch-tenant.command.js';
 import { VerifyEmailCommand } from './commands/verify-email.command.js';
@@ -78,6 +82,38 @@ export class AuthController {
     input: z.infer<typeof verifyEmailSchema>,
   ) {
     return this.commands.execute(new VerifyEmailCommand(input.token));
+  }
+
+  @Post('password/forgot')
+  @Public()
+  @Can.Anyone()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Solicita el enlace de recuperación de contraseña',
+    description:
+      'Responde 204 siempre, exista o no el correo, para no revelar cuentas.',
+  })
+  async forgotPassword(
+    @Body({ schema: forgotPasswordSchema })
+    input: z.infer<typeof forgotPasswordSchema>,
+  ): Promise<void> {
+    await this.commands.execute(new RequestPasswordResetCommand(input.email));
+  }
+
+  @Post('password/reset')
+  @Public()
+  @Can.Anyone()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Cambia la contraseña con un enlace de un solo uso' })
+  async resetPassword(
+    @Body({ schema: resetPasswordSchema })
+    input: z.infer<typeof resetPasswordSchema>,
+  ): Promise<void> {
+    await this.commands.execute(
+      new ResetPasswordCommand(input.token, input.password),
+    );
   }
 
   @Post('verification')

@@ -21,3 +21,12 @@ export const switchTenantSchema = z.object({
   tenantId: z.uuid(),
   branchId: z.uuid().optional(),
 });
+
+export const forgotPasswordSchema = z.object({
+  email: z.email().trim().toLowerCase(),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string().min(1).max(512),
+  password: z.string().min(12).max(128),
+});

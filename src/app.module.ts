@@ -7,10 +7,13 @@ import {
 import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { CqrsModule } from '@nestjs/cqrs';
+import { AuthenticationModule } from '@nestjs/authentication';
+import { AuthorizationModule } from '@nestjs/authorization';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { envSchema, type Env } from './config/env.schema.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
+import { AuthModule } from './auth/auth.module.js';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware.js';
 
 @Module({
@@ -31,7 +34,40 @@ import { RequestIdMiddleware } from './common/middleware/request-id.middleware.j
         },
       ],
     }),
+    AuthenticationModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>) => {
+        const appUrl = config.getOrThrow<string>('APP_URL');
+        return {
+          session: {
+            absoluteTtl: config.getOrThrow<Env['AUTH_SESSION_ABSOLUTE_TTL']>(
+              'AUTH_SESSION_ABSOLUTE_TTL',
+            ),
+            idleTtl: config.getOrThrow<Env['AUTH_SESSION_IDLE_TTL']>(
+              'AUTH_SESSION_IDLE_TTL',
+            ),
+            cookie: {
+              secure: config.getOrThrow<boolean>('COOKIE_SECURE'),
+              sameSite: config.getOrThrow<Env['AUTH_COOKIE_SAMESITE']>(
+                'AUTH_COOKIE_SAMESITE',
+              ),
+            },
+            trustedOrigins: config
+              .getOrThrow<string>('CORS_ORIGINS')
+              .split(',')
+              .map((origin) => origin.trim())
+              .filter(Boolean),
+          },
+          refreshToken: false as const,
+          emailVerification: { url: `${appUrl}/verify-email` },
+          passwordReset: { url: `${appUrl}/reset-password` },
+        };
+      },
+    }),
+    AuthorizationModule.forRoot(),
     HealthModule,
+    AuthModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
