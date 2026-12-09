@@ -50,3 +50,7 @@ docker run -d -p 3000:3000 --env-file .env texflare-backend
 - `src/shared/database/migrate.ts` aplica `drizzle/migrations` con el mismo journal que `drizzle.config.ts` (`drizzle.migrations`); es idempotente. Localmente: `bun run build && bun run db:migrate:run`.
 - Con `NODE_ENV=production` (la imagen lo fija) la app exige `COOKIE_SECURE=true`, `THROTTLE_ENABLED=true`, `MAIL_PROVIDER` distinto de `log` y `JWT_SECRET` de 32+ caracteres.
 - `bun.lock` no se versiona, así que la imagen resuelve dependencias con `bun install` al construir.
+
+## Documentación de la API protegida
+
+`/openapi.json` y `/reference` (Scalar) piden **Basic auth** cuando están definidas `DOCS_USER` y `DOCS_PASSWORD`. En producción son obligatorias mientras `DOCS_ENABLED=true`. La contraseña debe tener 16+ caracteres con mayúscula, minúscula, dígito y símbolo. Con `DOCS_ENABLED=false` la documentación no se publica.

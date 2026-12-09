@@ -10,6 +10,15 @@ const duration = z.templateLiteral([
   z.enum(['ms', 's', 'm', 'h', 'd', 'w']),
 ]);
 
+/** 16+ chars with lower, upper, digit and symbol: guards the API docs. */
+const strongPassword = z
+  .string()
+  .min(16)
+  .regex(/[a-z]/, 'must contain a lowercase letter')
+  .regex(/[A-Z]/, 'must contain an uppercase letter')
+  .regex(/\d/, 'must contain a digit')
+  .regex(/[^A-Za-z0-9]/, 'must contain a symbol');
+
 export const envSchema = z
   .object({
     NODE_ENV: z
@@ -45,6 +54,8 @@ export const envSchema = z
       .enum(['true', 'false'])
       .default('true')
       .transform((value) => value === 'true'),
+    DOCS_USER: z.string().min(3).optional(),
+    DOCS_PASSWORD: strongPassword.optional(),
     THROTTLE_LIMIT: z.coerce.number().int().positive().default(100),
   })
   .superRefine((env, context) => {
@@ -69,6 +80,27 @@ export const envSchema = z
         code: 'custom',
         message: 'MAIL_PROVIDER cannot be log in production',
         path: ['MAIL_PROVIDER'],
+      });
+    }
+
+    if (Boolean(env.DOCS_USER) !== Boolean(env.DOCS_PASSWORD)) {
+      context.addIssue({
+        code: 'custom',
+        message: 'DOCS_USER and DOCS_PASSWORD must be set together',
+        path: ['DOCS_PASSWORD'],
+      });
+    }
+
+    if (
+      env.NODE_ENV === 'production' &&
+      env.DOCS_ENABLED &&
+      !(env.DOCS_USER && env.DOCS_PASSWORD)
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message:
+          'DOCS_USER and DOCS_PASSWORD are required in production when DOCS_ENABLED is true',
+        path: ['DOCS_PASSWORD'],
       });
     }
 
