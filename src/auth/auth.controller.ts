@@ -1,0 +1,141 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { CurrentSession, CurrentUser, Public } from '@nestjs/authentication';
+import { Can } from '@nestjs/authorization';
+import { CommandBus, QueryBus } from '@nestjs/cqrs';
+import { Throttle } from '@nestjs/throttler';
+import type { SessionRecord } from '@nestjs/authentication';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { z } from 'zod';
+import type { AuthenticatedUser } from '../contracts/ports/user.port.js';
+import {
+  signInSchema,
+  signUpSchema,
+  switchTenantSchema,
+  verifyEmailSchema,
+} from './auth.schemas.js';
+import { AuthPolicy } from './auth.policy.js';
+import { SignInCommand } from './commands/sign-in.command.js';
+import { SignOutCommand } from './commands/sign-out.command.js';
+import { SignOutEverywhereCommand } from './commands/sign-out-everywhere.command.js';
+import { SignUpCommand } from './commands/sign-up.command.js';
+import { SendVerificationCommand } from './commands/send-verification.command.js';
+import { SwitchTenantCommand } from './commands/switch-tenant.command.js';
+import { VerifyEmailCommand } from './commands/verify-email.command.js';
+import { GetMeQuery } from './queries/get-me.query.js';
+
+function requireSessionId(session: SessionRecord | null): string {
+  if (!session) {
+    throw new UnauthorizedException();
+  }
+
+  return session.id;
+}
+
+@ApiTags('auth')
+@Controller('auth')
+export class AuthController {
+  constructor(
+    private readonly commands: CommandBus,
+    private readonly queries: QueryBus,
+  ) {}
+
+  @Post('sign-up')
+  @Public()
+  @Can.Anyone()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Registra un negocio y su usuario propietario' })
+  signUp(@Body({ schema: signUpSchema }) input: z.infer<typeof signUpSchema>) {
+    return this.commands.execute(new SignUpCommand(input));
+  }
+
+  @Post('sign-in')
+  @Public()
+  @Can.Anyone()
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Inicia sesión con correo y contraseña' })
+  signIn(@Body({ schema: signInSchema }) input: z.infer<typeof signInSchema>) {
+    return this.commands.execute(
+      new SignInCommand(input.email, input.password),
+    );
+  }
+
+  @Post('verify-email')
+  @Public()
+  @Can.Anyone()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Verifica el correo con un enlace de un solo uso' })
+  verifyEmail(
+    @Body({ schema: verifyEmailSchema })
+    input: z.infer<typeof verifyEmailSchema>,
+  ) {
+    return this.commands.execute(new VerifyEmailCommand(input.token));
+  }
+
+  @Post('verification')
+  @Can(AuthPolicy, 'authenticated')
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Reenvía el enlace de verificación' })
+  async resendVerification(@CurrentUser() user: AuthenticatedUser): Promise<void> {
+    await this.commands.execute(
+      new SendVerificationCommand(user.id, user.email, user.emailVerified),
+    );
+  }
+
+  @Get('me')
+  @Can(AuthPolicy, 'authenticated')
+  @ApiOperation({ summary: 'Devuelve el usuario y el negocio activo' })
+  me(
+    @CurrentUser() user: AuthenticatedUser,
+    @CurrentSession() session: SessionRecord | null,
+  ) {
+    return this.queries.execute(new GetMeQuery(user.id, requireSessionId(session)));
+  }
+
+  @Post('switch-tenant')
+  @Can(AuthPolicy, 'authenticated')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Cambia el negocio activo de la sesión' })
+  switchTenant(
+    @CurrentUser() user: AuthenticatedUser,
+    @CurrentSession() session: SessionRecord | null,
+    @Body({ schema: switchTenantSchema })
+    input: z.infer<typeof switchTenantSchema>,
+  ) {
+    return this.commands.execute(
+      new SwitchTenantCommand(
+        user.id,
+        requireSessionId(session),
+        input.tenantId,
+        input.branchId,
+      ),
+    );
+  }
+
+  @Post('sign-out')
+  @Can(AuthPolicy, 'authenticated')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Cierra la sesión actual' })
+  async signOut(): Promise<void> {
+    await this.commands.execute(new SignOutCommand());
+  }
+
+  @Post('sign-out-everywhere')
+  @Can(AuthPolicy, 'authenticated')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Cierra todas las sesiones del usuario' })
+  async signOutEverywhere(
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<void> {
+    await this.commands.execute(new SignOutEverywhereCommand(user.id));
+  }
+}
