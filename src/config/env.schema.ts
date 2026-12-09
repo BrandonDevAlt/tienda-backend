@@ -36,9 +36,21 @@ export const envSchema = z
     APP_URL: z.url().default('http://localhost:5173'),
     CORS_ORIGINS: z.string().default('http://localhost:5173'),
     THROTTLE_TTL_SECONDS: z.coerce.number().int().positive().default(60),
+    THROTTLE_ENABLED: z
+      .enum(['true', 'false'])
+      .default('true')
+      .transform((value) => value === 'true'),
     THROTTLE_LIMIT: z.coerce.number().int().positive().default(100),
   })
   .superRefine((env, context) => {
+    if (env.NODE_ENV === 'production' && !env.THROTTLE_ENABLED) {
+      context.addIssue({
+        code: 'custom',
+        message: 'THROTTLE_ENABLED must be true in production',
+        path: ['THROTTLE_ENABLED'],
+      });
+    }
+
     if (env.NODE_ENV === 'production' && !env.COOKIE_SECURE) {
       context.addIssue({
         code: 'custom',

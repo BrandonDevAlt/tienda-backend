@@ -15,6 +15,7 @@ import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
 import { AuditModule } from './audit/audit.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { TenantsModule } from './tenants/tenants.module.js';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware.js';
 
 @Module({
@@ -30,6 +31,7 @@ import { RequestIdMiddleware } from './common/middleware/request-id.middleware.j
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) => [
         {
+          skipIf: () => !config.getOrThrow<boolean>('THROTTLE_ENABLED'),
           ttl: config.getOrThrow<number>('THROTTLE_TTL_SECONDS') * 1000,
           limit: config.getOrThrow<number>('THROTTLE_LIMIT'),
         },
@@ -76,6 +78,7 @@ import { RequestIdMiddleware } from './common/middleware/request-id.middleware.j
     HealthModule,
     AuthModule,
     AuditModule,
+    TenantsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
