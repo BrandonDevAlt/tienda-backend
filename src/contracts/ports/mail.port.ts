@@ -1,5 +1,19 @@
+export type MailTemplateName = 'email-verification' | 'password-reset';
+
+export interface MailTemplateMessage {
+  to: string;
+  subject: string;
+  template: MailTemplateName;
+  context: Record<string, string>;
+  locale?: string;
+}
+
+/**
+ * Domain-facing mail contract. Providers (log, SMTP, Brevo, ...) live behind
+ * this port and are selected with `MAIL_PROVIDER`.
+ */
 export interface MailPort {
-  send(input: { to: string; subject: string; text: string }): Promise<void>;
+  send(message: MailTemplateMessage): Promise<void>;
 }
 
 export const MAIL_PORT = Symbol('MAIL_PORT');
