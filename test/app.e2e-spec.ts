@@ -17,15 +17,18 @@ describe('HealthController (e2e)', () => {
     await app.init();
   });
 
-  it('returns the health of the API and its dependencies', () => {
+  it('answers liveness without touching dependencies', () => {
     return request(app.getHttpServer())
       .get('/api/v1/health')
       .expect(200)
-      .expect(({ body }) => {
-        expect(body.status).toBe('ok');
-        expect(body.details.database.status).toBe('up');
-        expect(body.details.memory_heap.status).toBe('up');
-      });
+      .expect({ status: 'ok' });
+  });
+
+  it('reports readiness when the database is reachable', () => {
+    return request(app.getHttpServer())
+      .get('/api/v1/health/ready')
+      .expect(200)
+      .expect({ status: 'ok' });
   });
 
   afterAll(async () => {

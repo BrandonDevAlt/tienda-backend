@@ -34,7 +34,8 @@ export class RequestIdMiddleware {
       runWithRequestContext({ requestId }, () => {
         if (line.status >= 500) logger.error(message);
         else if (line.status >= 400) logger.warn(message);
-        else if (path.endsWith('/health')) logger.debug(message);
+        else if (path.endsWith('/health') || path.endsWith('/health/ready'))
+          logger.debug(message);
         else logger.log(message);
       });
     });

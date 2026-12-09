@@ -15,6 +15,23 @@ import {
   users,
 } from '../../shared/database/schema/index.js';
 
+/**
+ * The tenant asked for by the session or the token must be one of the user's
+ * active memberships: a removed membership is rejected, never silently swapped
+ * for another business. Without a requested tenant (for example a platform
+ * superadmin) the first membership is the default.
+ */
+export function resolveActiveMembership<T extends { tenantId: string }>(
+  memberships: readonly T[],
+  requestedTenantId: string | undefined,
+): T | undefined {
+  return requestedTenantId === undefined
+    ? memberships[0]
+    : memberships.find(
+        (membership) => membership.tenantId === requestedTenantId,
+      );
+}
+
 export class UsersRepository implements UserPort {
   constructor(@InjectDrizzle() private readonly database: Database) {}
 
@@ -107,10 +124,10 @@ export class UsersRepository implements UserPort {
           .limit(1)
       : [];
     const requestedTenantId = context?.tenantId ?? claimedTenantId;
-    const activeMembership =
-      userMemberships.find(
-        (membership) => membership.tenantId === requestedTenantId,
-      ) ?? userMemberships[0];
+    const activeMembership = resolveActiveMembership(
+      userMemberships,
+      requestedTenantId,
+    );
 
     return {
       id: user.id,

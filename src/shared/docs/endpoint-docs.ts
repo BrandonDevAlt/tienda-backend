@@ -709,8 +709,15 @@ export const ENDPOINT_DOCS: Record<string, EndpointDoc> = {
   [`GET ${base}/health`]: {
     public: true,
     intro:
-      'Comprueba que la API y la base de datos responden. Útil para monitoreo.',
+      '**Liveness:** confirma que el proceso responde. No consulta la base de datos, así que un reinicio no lo arregla.',
     needs: ['Nada'],
     example: 'GET /api/v1/health',
+  },
+  [`GET ${base}/health/ready`]: {
+    public: true,
+    intro:
+      '**Readiness:** confirma que la API puede atender tráfico (la base de datos responde). Devuelve `503` si una dependencia falla; solo informa arriba/abajo, sin detalles internos.',
+    needs: ['Nada'],
+    example: 'GET /api/v1/health/ready',
   },
 };

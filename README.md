@@ -48,9 +48,10 @@ docker run --rm --env-file .env texflare-backend bun run db:migrate:prod
 ```
 
 - El `CMD` de la imagen ejecuta `dist/shared/database/migrate.js` antes de `dist/main.js`: si una migración falla, el contenedor no arranca.
-- `src/shared/database/migrate.ts` aplica `drizzle/migrations` con el mismo journal que `drizzle.config.ts` (`drizzle.migrations`); es idempotente. Localmente: `bun run build && bun run db:migrate:run`.
+- `src/shared/database/migrate.ts` aplica `drizzle/migrations` con el mismo journal que `drizzle.config.ts` (`drizzle.migrations`); es idempotente y toma un `pg_advisory_lock` para serializar arranques concurrentes. Localmente: `bun run build && bun run db:migrate:run`.
 - Con `NODE_ENV=production` (la imagen lo fija) la app exige `COOKIE_SECURE=true`, `THROTTLE_ENABLED=true`, `MAIL_PROVIDER` distinto de `log` y `JWT_SECRET` de 32+ caracteres.
 - `bun.lock` no se versiona, así que la imagen resuelve dependencias con `bun install` al construir.
+- Los probes son `GET /api/v1/health` (liveness, sin dependencias) y `GET /api/v1/health/ready` (readiness, consulta la base; `503` si falla).
 
 ## Documentación de la API protegida
 
