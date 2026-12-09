@@ -26,10 +26,11 @@ import {
   GetExpenseQuery,
   ListExpensesQuery,
 } from './queries/expense.queries.js';
+import { API_TAGS } from '../../shared/docs/api-tags.js';
 
 type IdParam = z.infer<typeof idParamSchema>;
 
-@ApiTags('expenses')
+@ApiTags(API_TAGS.expenses)
 @Controller('expenses')
 export class ExpensesController {
   constructor(

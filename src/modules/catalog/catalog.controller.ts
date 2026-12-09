@@ -41,8 +41,9 @@ import {
   ListProductsQuery,
   ListVariantsQuery,
 } from './queries/catalog.queries.js';
+import { API_TAGS } from '../../shared/docs/api-tags.js';
 
-@ApiTags('catalog')
+@ApiTags(API_TAGS.catalog)
 @Controller('products')
 export class ProductsController {
   constructor(
@@ -135,7 +136,7 @@ export class ProductsController {
   }
 }
 
-@ApiTags('catalog')
+@ApiTags(API_TAGS.catalog)
 @Controller('variants')
 export class VariantsController {
   constructor(

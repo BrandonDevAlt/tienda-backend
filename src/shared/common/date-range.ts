@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { doc } from './api-meta.js';
 
 const DAY_MS = 86_400_000;
 const MAX_DAYS = 366;
@@ -12,8 +13,24 @@ export interface DateRange {
 
 /** `from`/`to` are inclusive calendar days (YYYY-MM-DD) in UTC; both optional. */
 export const dateRangeFields = {
-  from: z.iso.date().optional(),
-  to: z.iso.date().optional(),
+  from: z.iso
+    .date()
+    .optional()
+    .meta(
+      doc(
+        'Primer día del período (AAAA-MM-DD, UTC, inclusivo); por defecto hace 30 días',
+        '2026-12-01',
+      ),
+    ),
+  to: z.iso
+    .date()
+    .optional()
+    .meta(
+      doc(
+        'Último día del período (AAAA-MM-DD, UTC, inclusivo); por defecto hoy. Máximo 366 días de rango',
+        '2026-12-31',
+      ),
+    ),
 };
 
 export type RangeResult =

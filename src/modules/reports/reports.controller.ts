@@ -18,8 +18,9 @@ import {
   periodReportSchema,
   salesReportSchema,
 } from './reports.schemas.js';
+import { API_TAGS } from '../../shared/docs/api-tags.js';
 
-@ApiTags('reports')
+@ApiTags(API_TAGS.reports)
 @Controller('reports')
 export class ReportsController {
   constructor(private readonly queries: QueryBus) {}

@@ -40,10 +40,11 @@ import {
   GetRecipeQuery,
   ListProductionOrdersQuery,
 } from './queries/production.queries.js';
+import { API_TAGS } from '../../shared/docs/api-tags.js';
 
 type IdParam = z.infer<typeof idParamSchema>;
 
-@ApiTags('production')
+@ApiTags(API_TAGS.production)
 @Controller('production-orders')
 export class ProductionController {
   constructor(
@@ -164,7 +165,7 @@ export class ProductionController {
   }
 }
 
-@ApiTags('production')
+@ApiTags(API_TAGS.production)
 @Controller('recipes')
 export class RecipesController {
   constructor(

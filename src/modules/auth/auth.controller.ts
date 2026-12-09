@@ -41,6 +41,7 @@ import { SendVerificationCommand } from './commands/send-verification.command.js
 import { SwitchTenantCommand } from './commands/switch-tenant.command.js';
 import { VerifyEmailCommand } from './commands/verify-email.command.js';
 import { GetMeQuery } from './queries/get-me.query.js';
+import { API_TAGS } from '../../shared/docs/api-tags.js';
 
 function requireSessionId(session: SessionRecord | null): string {
   if (!session) {
@@ -50,7 +51,7 @@ function requireSessionId(session: SessionRecord | null): string {
   return session.id;
 }
 
-@ApiTags('auth')
+@ApiTags(API_TAGS.auth)
 @Controller('auth')
 export class AuthController {
   constructor(

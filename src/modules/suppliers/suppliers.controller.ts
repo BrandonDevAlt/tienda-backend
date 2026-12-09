@@ -33,8 +33,9 @@ import {
   updateSupplierSchema,
 } from './suppliers.schemas.js';
 import { SuppliersPolicy } from './suppliers.policy.js';
+import { API_TAGS } from '../../shared/docs/api-tags.js';
 
-@ApiTags('suppliers')
+@ApiTags(API_TAGS.suppliers)
 @Controller('suppliers')
 export class SuppliersController {
   constructor(
