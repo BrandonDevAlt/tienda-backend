@@ -9,6 +9,7 @@
   "packageManager": "pnpm@12.22.0",
   "scripts": {
     "build": "nest build",
+    "typecheck": "tsc --noEmit -p tsconfig.build.json",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx src/database/seed.ts",
@@ -50,6 +51,8 @@
     "@nestjs/cli": "^12.0.0",
     "@nestjs/schematics": "^12.0.0",
     "@nestjs/testing": "^12.0.1",
+    "@swc/cli": "^0.8.2",
+    "@swc/core": "^1.16.30",
     "@types/express": "^5.0.0",
     "@types/node": "^24.0.0",
     "@types/pg": "8.23.1",
