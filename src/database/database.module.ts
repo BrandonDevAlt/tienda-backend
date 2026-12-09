@@ -4,6 +4,8 @@ import { DrizzleModule } from '@nestjs/drizzle';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import type { Env } from '../config/env.schema.js';
 import * as schema from './schema/index.js';
+import { businessRegistrationRepositoryProvider } from './business-registration.repository.js';
+import { tenantContextRepositoryProvider } from './tenant-context.repository.js';
 
 @Global()
 @Module({
@@ -18,6 +20,14 @@ import * as schema from './schema/index.js';
       }),
     }),
   ],
-  exports: [DrizzleModule],
+  providers: [
+    businessRegistrationRepositoryProvider,
+    tenantContextRepositoryProvider,
+  ],
+  exports: [
+    DrizzleModule,
+    businessRegistrationRepositoryProvider,
+    tenantContextRepositoryProvider,
+  ],
 })
 export class DatabaseModule {}
