@@ -70,4 +70,48 @@ describe('envSchema', () => {
 
     expect(result.success).toBe(false);
   });
+
+  describe('docs credentials', () => {
+    const production = {
+      ...validDevelopmentEnv,
+      NODE_ENV: 'production',
+      COOKIE_SECURE: 'true',
+      MAIL_PROVIDER: 'brevo',
+      BREVO_API_KEY: 'xkeysib-test',
+    };
+
+    it('requires docs credentials in production while docs are enabled', () => {
+      expect(envSchema.safeParse(production).success).toBe(false);
+      expect(
+        envSchema.safeParse({ ...production, DOCS_ENABLED: 'false' }).success,
+      ).toBe(true);
+      expect(
+        envSchema.safeParse({
+          ...production,
+          DOCS_USER: 'docs-admin',
+          DOCS_PASSWORD: 'Str0ng!Passw0rd#2026',
+        }).success,
+      ).toBe(true);
+    });
+
+    it('rejects weak passwords and a user without password', () => {
+      for (const DOCS_PASSWORD of [
+        'short1!A',
+        'alllowercase-password-123!',
+        'NoSymbolsInThisPassword123',
+      ]) {
+        expect(
+          envSchema.safeParse({
+            ...validDevelopmentEnv,
+            DOCS_USER: 'docs-admin',
+            DOCS_PASSWORD,
+          }).success,
+        ).toBe(false);
+      }
+      expect(
+        envSchema.safeParse({ ...validDevelopmentEnv, DOCS_USER: 'docs-admin' })
+          .success,
+      ).toBe(false);
+    });
+  });
 });

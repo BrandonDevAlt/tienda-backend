@@ -10,6 +10,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { API_TAG_DESCRIPTIONS } from './shared/docs/api-tags.js';
 import { TEXFLARE_FAVICON, TEXFLARE_SCALAR_CSS } from './shared/docs/scalar-theme.js';
 import { enrichDocument } from './shared/docs/openapi-enrich.js';
+import { docsBasicAuth } from './shared/common/middleware/docs-basic-auth.middleware.js';
 import { HttpExceptionFilter } from './shared/common/filters/http-exception.filter.js';
 import type { Env } from './shared/config/env.schema.js';
 
@@ -43,6 +44,15 @@ export function configureApp(app: INestApplication): void {
 
   if (!config.getOrThrow<boolean>('DOCS_ENABLED')) {
     return;
+  }
+
+  const docsUser = config.get<string | undefined>('DOCS_USER');
+  const docsPassword = config.get<string | undefined>('DOCS_PASSWORD');
+  if (docsUser && docsPassword) {
+    app.use(
+      ['/openapi.json', '/reference'],
+      docsBasicAuth({ user: docsUser, password: docsPassword }),
+    );
   }
 
   const builder = new DocumentBuilder()
