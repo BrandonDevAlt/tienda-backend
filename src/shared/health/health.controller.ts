@@ -11,8 +11,9 @@ import {
 import { sql } from 'drizzle-orm';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Database } from '../database/database.js';
+import { API_TAGS } from '../docs/api-tags.js';
 
-@ApiTags('health')
+@ApiTags(API_TAGS.health)
 @Controller('health')
 export class HealthController {
   constructor(

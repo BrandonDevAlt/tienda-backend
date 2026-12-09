@@ -25,8 +25,9 @@ import {
   ListInventoryMovementsQuery,
   ListStockQuery,
 } from './queries/inventory.queries.js';
+import { API_TAGS } from '../../shared/docs/api-tags.js';
 
-@ApiTags('inventory')
+@ApiTags(API_TAGS.inventory)
 @Controller('inventory')
 export class InventoryController {
   constructor(

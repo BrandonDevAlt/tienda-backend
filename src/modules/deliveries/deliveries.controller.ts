@@ -38,10 +38,11 @@ import {
   ListCouriersQuery,
   ListDeliveriesQuery,
 } from './queries/delivery.queries.js';
+import { API_TAGS } from '../../shared/docs/api-tags.js';
 
 type IdParam = z.infer<typeof idParamSchema>;
 
-@ApiTags('deliveries')
+@ApiTags(API_TAGS.deliveries)
 @Controller('deliveries')
 export class DeliveriesController {
   constructor(

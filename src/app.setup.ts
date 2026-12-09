@@ -7,6 +7,8 @@ import {
   type INestApplication,
 } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { API_TAG_DESCRIPTIONS } from './shared/docs/api-tags.js';
+import { enrichDocument } from './shared/docs/openapi-enrich.js';
 import { HttpExceptionFilter } from './shared/common/filters/http-exception.filter.js';
 import type { Env } from './shared/config/env.schema.js';
 
@@ -33,16 +35,32 @@ export function configureApp(app: INestApplication): void {
   app.useGlobalPipes(new StandardSchemaValidationPipe());
   app.useGlobalFilters(new HttpExceptionFilter());
 
-  const document = SwaggerModule.createDocument(
-    app,
-    new DocumentBuilder()
-      .setTitle('Tienda API')
-      .setDescription(
-        'API para la gestión de elaboración y distribución de ropa deportiva.',
-      )
-      .setVersion('1.0')
-      .build(),
-  );
+  const builder = new DocumentBuilder()
+    .setTitle('Tienda API')
+    .setDescription(
+      [
+        'API para la gestión de elaboración y distribución de ropa deportiva (multi-negocio, con sedes).',
+        '',
+        '**Flujo de negocio:** materia prima → producción → inventario → ventas/pedidos → distribución → finanzas.',
+        '',
+        '**Cómo empezar:** regístrate (`POST /auth/sign-up`), verifica el correo, inicia sesión (`POST /auth/sign-in`) y sigue los grupos en este orden. Cada endpoint indica sus **Necesarios** (lo que debe existir antes) y un **Ejemplo**.',
+        '',
+        '**Convenciones:** dinero en **centavos de USD** (`2500` = 25,00 USD); fechas ISO 8601 en UTC; listados paginados `{ data, meta }`; errores con un único formato y `requestId`. Un dato de otro negocio responde `404`.',
+      ].join('\n'),
+    )
+    .setVersion('1.0')
+    .addCookieAuth(
+      '__Host-sid',
+      { type: 'apiKey', in: 'cookie', name: '__Host-sid' },
+      'cookie',
+    )
+    .addBearerAuth({ type: 'http', scheme: 'bearer' }, 'bearer');
+  for (const tag of API_TAG_DESCRIPTIONS) {
+    builder.addTag(tag.name, tag.description);
+  }
+  const document = SwaggerModule.createDocument(app, builder.build());
+  enrichDocument(document);
+
   SwaggerModule.setup('docs', app, document, {
     ui: false,
     raw: ['json'],

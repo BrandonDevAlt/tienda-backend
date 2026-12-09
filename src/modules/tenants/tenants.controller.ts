@@ -40,8 +40,9 @@ import {
   setMemberRolesSchema,
   updateBranchSchema,
 } from './tenants.schemas.js';
+import { API_TAGS } from '../../shared/docs/api-tags.js';
 
-@ApiTags('branches')
+@ApiTags(API_TAGS.branches)
 @Controller('branches')
 export class BranchesController {
   constructor(
@@ -105,7 +106,7 @@ export class BranchesController {
   }
 }
 
-@ApiTags('members')
+@ApiTags(API_TAGS.members)
 @Controller('members')
 export class MembersController {
   constructor(
@@ -146,7 +147,7 @@ export class MembersController {
   }
 }
 
-@ApiTags('admin')
+@ApiTags(API_TAGS.platform)
 @Controller('admin/tenants')
 export class AdminTenantsController {
   constructor(private readonly commands: CommandBus) {}

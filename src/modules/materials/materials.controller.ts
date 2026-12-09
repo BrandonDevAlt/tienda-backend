@@ -43,8 +43,9 @@ import {
   ListMaterialMovementsQuery,
   ListMaterialsQuery,
 } from './queries/material.queries.js';
+import { API_TAGS } from '../../shared/docs/api-tags.js';
 
-@ApiTags('materials')
+@ApiTags(API_TAGS.materials)
 @Controller('materials')
 export class MaterialsController {
   constructor(
@@ -136,7 +137,7 @@ export class MaterialsController {
   }
 }
 
-@ApiTags('materials')
+@ApiTags(API_TAGS.materials)
 @Controller('material-movements')
 export class MaterialMovementsController {
   constructor(

@@ -42,10 +42,11 @@ import {
   GetReceiptQuery,
   ListOrdersQuery,
 } from './queries/order.queries.js';
+import { API_TAGS } from '../../shared/docs/api-tags.js';
 
 type IdParam = z.infer<typeof idParamSchema>;
 
-@ApiTags('orders')
+@ApiTags(API_TAGS.orders)
 @Controller('orders')
 export class OrdersController {
   constructor(

@@ -33,8 +33,9 @@ import {
   updateCustomerSchema,
 } from './customers.schemas.js';
 import { CustomersPolicy } from './customers.policy.js';
+import { API_TAGS } from '../../shared/docs/api-tags.js';
 
-@ApiTags('customers')
+@ApiTags(API_TAGS.customers)
 @Controller('customers')
 export class CustomersController {
   constructor(
