@@ -6,6 +6,7 @@ import {
   GetProductionOrderQuery,
   GetRecipeQuery,
   ListProductionOrdersQuery,
+  ListRecipesQuery,
 } from './production.queries.js';
 
 @QueryHandler(ListProductionOrdersQuery)
@@ -59,5 +60,21 @@ export class GetRecipeHandler implements IQueryHandler<GetRecipeQuery> {
         variantId,
       ),
     };
+  }
+}
+
+@QueryHandler(ListRecipesQuery)
+export class ListRecipesHandler implements IQueryHandler<ListRecipesQuery> {
+  constructor(private readonly repository: ProductionRepository) {}
+
+  async execute({ tenantId, pagination, filter }: ListRecipesQuery) {
+    const { rows, total } = await this.repository.listRecipes(
+      tenantId,
+      pagination.page,
+      pagination.pageSize,
+      filter,
+    );
+
+    return paginated(rows, total, pagination);
   }
 }

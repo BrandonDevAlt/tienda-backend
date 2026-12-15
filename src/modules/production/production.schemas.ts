@@ -212,6 +212,16 @@ export const recipeSchema = z
     }),
   );
 
+export const listRecipesSchema = paginationSchema.extend({
+  search: z
+    .string()
+    .trim()
+    .min(1)
+    .max(100)
+    .optional()
+    .meta(doc('Busca por producto, SKU, talle o color', 'camiseta')),
+});
+
 export const variantParamSchema = z.object({
   variantId: z.uuid().meta(doc('Variante (id de `GET /variants`)')),
 });
@@ -227,4 +237,8 @@ export type ListProductionOrdersFilter = Omit<
   'page' | 'pageSize'
 >;
 export type CompleteProductionInput = z.infer<typeof completeProductionSchema>;
+export type ListRecipesFilter = Omit<
+  z.infer<typeof listRecipesSchema>,
+  'page' | 'pageSize'
+>;
 export type RecipeInput = z.infer<typeof recipeSchema>;

@@ -19,6 +19,7 @@ import { ProductionRepository } from './production.repository.js';
 import {
   GetProductionOrderHandler,
   GetRecipeHandler,
+  ListRecipesHandler,
   ListProductionOrdersHandler,
 } from './queries/production.query-handlers.js';
 
@@ -38,6 +39,7 @@ import {
     ListProductionOrdersHandler,
     GetProductionOrderHandler,
     GetRecipeHandler,
+    ListRecipesHandler,
   ],
 })
 export class ProductionModule {}

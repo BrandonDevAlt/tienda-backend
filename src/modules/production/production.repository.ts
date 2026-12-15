@@ -1,5 +1,16 @@
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, asc, count, desc, eq, inArray, isNull } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  isNull,
+  or,
+  sql,
+} from 'drizzle-orm';
 import type {
   Database,
   DatabaseTransaction,
@@ -15,7 +26,10 @@ import {
   variantRecipes,
 } from '../../shared/database/schema/index.js';
 import { consumptionCost, type RecipeLine } from './production.rules.js';
-import type { ListProductionOrdersFilter } from './production.schemas.js';
+import type {
+  ListProductionOrdersFilter,
+  ListRecipesFilter,
+} from './production.schemas.js';
 
 export type Executor = Database | DatabaseTransaction;
 export type ProductionOrderRow = typeof productionOrders.$inferSelect;
@@ -192,6 +206,100 @@ export class ProductionRepository {
         ),
       )
       .orderBy(asc(materials.name));
+  }
+
+  /** Variants that already have a recipe, with their material lines. */
+  async listRecipes(
+    tenantId: string,
+    page: number,
+    pageSize: number,
+    filter: ListRecipesFilter,
+  ) {
+    const pattern = filter.search
+      ? `%${filter.search.replace(/[%_\\]/g, '\\$&')}%`
+      : undefined;
+    const where = and(
+      eq(productVariants.tenantId, tenantId),
+      isNull(productVariants.deletedAt),
+      sql`exists (select 1 from ${variantRecipes} where ${variantRecipes.tenantId} = ${productVariants.tenantId} and ${variantRecipes.variantId} = ${productVariants.id})`,
+      pattern
+        ? or(
+            ilike(products.name, pattern),
+            ilike(productVariants.sku, pattern),
+            ilike(productVariants.size, pattern),
+            ilike(productVariants.color, pattern),
+          )
+        : undefined,
+    );
+    const [totalRow] = await this.db
+      .select({ total: count() })
+      .from(productVariants)
+      .innerJoin(
+        products,
+        and(
+          eq(products.tenantId, productVariants.tenantId),
+          eq(products.id, productVariants.productId),
+        ),
+      )
+      .where(where);
+    const variants = await this.db
+      .select({
+        variantId: productVariants.id,
+        productName: products.name,
+        sku: productVariants.sku,
+        size: productVariants.size,
+        color: productVariants.color,
+      })
+      .from(productVariants)
+      .innerJoin(
+        products,
+        and(
+          eq(products.tenantId, productVariants.tenantId),
+          eq(products.id, productVariants.productId),
+        ),
+      )
+      .where(where)
+      .orderBy(asc(products.name), asc(productVariants.sku))
+      .limit(pageSize)
+      .offset((page - 1) * pageSize);
+
+    const ids = variants.map((variant) => variant.variantId);
+    const lines =
+      ids.length === 0
+        ? []
+        : await this.db
+            .select({
+              variantId: variantRecipes.variantId,
+              materialId: variantRecipes.materialId,
+              materialName: materials.name,
+              unit: materials.unit,
+              quantityPerUnit: variantRecipes.quantityPerUnit,
+            })
+            .from(variantRecipes)
+            .innerJoin(
+              materials,
+              and(
+                eq(materials.tenantId, variantRecipes.tenantId),
+                eq(materials.id, variantRecipes.materialId),
+              ),
+            )
+            .where(
+              and(
+                eq(variantRecipes.tenantId, tenantId),
+                inArray(variantRecipes.variantId, ids),
+              ),
+            )
+            .orderBy(asc(materials.name));
+
+    return {
+      total: totalRow?.total ?? 0,
+      rows: variants.map((variant) => ({
+        ...variant,
+        lines: lines
+          .filter((line) => line.variantId === variant.variantId)
+          .map(({ variantId: _variantId, ...line }) => line),
+      })),
+    };
   }
 
   async replaceRecipe(

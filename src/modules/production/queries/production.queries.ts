@@ -1,5 +1,8 @@
 import type { Pagination } from '../../../shared/common/pagination.js';
-import type { ListProductionOrdersFilter } from '../production.schemas.js';
+import type {
+  ListProductionOrdersFilter,
+  ListRecipesFilter,
+} from '../production.schemas.js';
 
 export class ListProductionOrdersQuery {
   constructor(
@@ -20,5 +23,13 @@ export class GetRecipeQuery {
   constructor(
     readonly tenantId: string,
     readonly variantId: string,
+  ) {}
+}
+
+export class ListRecipesQuery {
+  constructor(
+    readonly tenantId: string,
+    readonly pagination: Pagination,
+    readonly filter: ListRecipesFilter,
   ) {}
 }

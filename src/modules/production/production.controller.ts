@@ -31,6 +31,7 @@ import {
   completeProductionSchema,
   createProductionOrderSchema,
   listProductionOrdersSchema,
+  listRecipesSchema,
   recipeSchema,
   updateProductionOrderSchema,
   variantParamSchema,
@@ -38,6 +39,7 @@ import {
 import {
   GetProductionOrderQuery,
   GetRecipeQuery,
+  ListRecipesQuery,
   ListProductionOrdersQuery,
 } from './queries/production.queries.js';
 import { API_TAGS } from '../../shared/docs/api-tags.js';
@@ -172,6 +174,21 @@ export class RecipesController {
     private readonly commands: CommandBus,
     private readonly queries: QueryBus,
   ) {}
+
+  @Get()
+  @Can(ProductionPolicy, 'view')
+  @ApiOperation({
+    summary: 'Lista las variantes que ya tienen receta, con sus materiales',
+  })
+  list(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query({ schema: listRecipesSchema })
+    { page, pageSize, ...filter }: z.infer<typeof listRecipesSchema>,
+  ) {
+    return this.queries.execute(
+      new ListRecipesQuery(requireTenantId(user), { page, pageSize }, filter),
+    );
+  }
 
   @Get(':variantId')
   @Can(ProductionPolicy, 'view')

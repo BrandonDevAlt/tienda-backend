@@ -146,10 +146,32 @@ describe('Production (e2e)', () => {
       })
       .expect(404);
 
+    const listed = json<{
+      data: { variantId: string; lines: { materialName: string }[] }[];
+      meta: { total: number };
+    }>(await t.agent.get('/api/v1/recipes').expect(200));
+    expect(listed.data.map((row) => row.variantId)).toContain(t.variants.s);
+    expect(
+      listed.data
+        .find((row) => row.variantId === t.variants.s)
+        ?.lines.map((l) => l.materialName),
+    ).toEqual(['Hilo', 'Tela']);
+    await t.agent
+      .get('/api/v1/recipes?search=zzz-no-match')
+      .expect(200)
+      .expect((res) =>
+        expect(json<{ data: unknown[] }>(res).data).toHaveLength(0),
+      );
+
     await t.agent
       .put(`/api/v1/recipes/${t.variants.s}`)
       .send({ lines: [] })
       .expect(200);
+    expect(
+      json<{ data: { variantId: string }[] }>(
+        await t.agent.get('/api/v1/recipes').expect(200),
+      ).data.map((row) => row.variantId),
+    ).not.toContain(t.variants.s);
     expect(
       json<{ lines: unknown[] }>(
         await t.agent.get(`/api/v1/recipes/${t.variants.s}`).expect(200),
@@ -350,6 +372,11 @@ describe('Production (e2e)', () => {
       .post(`/api/v1/production-orders/${order.id}/cancel`)
       .expect(404);
     await b.agent.get(`/api/v1/recipes/${a.variants.s}`).expect(404);
+    expect(
+      json<{ data: { variantId: string }[] }>(
+        await b.agent.get('/api/v1/recipes').expect(200),
+      ).data.map((row) => row.variantId),
+    ).not.toContain(a.variants.s);
     await plan(b, [{ variantId: a.variants.s, quantity: 1 }]).expect(404);
     await b.agent
       .post('/api/v1/production-orders')
