@@ -125,6 +125,13 @@ export const ENDPOINT_DOCS: Record<string, EndpointDoc> = {
     example:
       'POST /api/v1/auth/password/reset\n{ "token": "tok_abc123", "password": "otra-clave-larga-456" }',
   },
+  [`POST ${base}/auth/password/change`]: {
+    intro:
+      'Cambia tu contraseña indicando la actual. Úsalo al entrar por primera vez con la contraseña temporal que te dio el administrador.',
+    needs: [session, 'La contraseña actual'],
+    example:
+      'POST /api/v1/auth/password/change\n{ "currentPassword": "la-clave-temporal", "newPassword": "una-clave-larga-123" }',
+  },
   // ------------------------------------------------------------ Platform
   [`POST ${base}/admin/tenants`]: {
     intro:
@@ -172,6 +179,13 @@ export const ENDPOINT_DOCS: Record<string, EndpointDoc> = {
     needs: [...common, 'Rol propietario o `admin`'],
     example: 'GET /api/v1/members',
   },
+  [`POST ${base}/members`]: {
+    intro:
+      'Agrega una persona al negocio sin enviar correo. Si el correo no tiene cuenta, se crea con una contraseña temporal que **solo aparece en esta respuesta** (`temporaryPassword`): entrégala en persona. Si ya tiene cuenta, solo se le suma el negocio y conserva su contraseña.',
+    needs: [...common, 'Rol propietario o `admin`'],
+    example:
+      'POST /api/v1/members\n{ "email": "rosa@norte.demo", "roles": ["sales"] }',
+  },
   [`PUT ${base}/members/{id}/roles`]: {
     intro:
       'Reemplaza los roles de un miembro. No aplica al propietario. Una lista vacía deja a la persona sin acceso a datos del negocio.',
@@ -182,6 +196,20 @@ export const ENDPOINT_DOCS: Record<string, EndpointDoc> = {
     ],
     example:
       'PUT /api/v1/members/{id}/roles\n{ "roles": ["sales", "delivery"] }',
+  },
+  // ----------------------------------------------------------- User metadata
+  [`GET ${base}/me/metadata`]: {
+    intro:
+      'Devuelve el estado de interfaz del usuario autenticado (por ejemplo, el avance de la guía de inicio). Es del usuario, no del negocio.',
+    needs: [session],
+    example: 'GET /api/v1/me/metadata',
+  },
+  [`PATCH ${base}/me/metadata`]: {
+    intro:
+      'Guarda una clave de la metadata del usuario y reemplaza solo el valor de esa clave. Solo se aceptan las claves declaradas (`onboarding`); cualquier otra devuelve 400.',
+    needs: [session],
+    example:
+      'PATCH /api/v1/me/metadata\n{ "key": "onboarding", "value": { "<tenantId>": { "dismissed": true, "manualDone": ["recipes"] } } }',
   },
   // ----------------------------------------------------------- Suppliers
   [`GET ${base}/suppliers`]: {

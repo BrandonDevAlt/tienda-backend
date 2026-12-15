@@ -5,6 +5,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import type { Env } from '../config/env.schema.js';
 import * as schema from './schema/index.js';
 import { businessRegistrationRepositoryProvider } from './business-registration.repository.js';
+import { memberProvisioningRepositoryProvider } from './member-provisioning.repository.js';
 import { tenantContextRepositoryProvider } from './tenant-context.repository.js';
 
 @Global()
@@ -22,11 +23,13 @@ import { tenantContextRepositoryProvider } from './tenant-context.repository.js'
   ],
   providers: [
     businessRegistrationRepositoryProvider,
+    memberProvisioningRepositoryProvider,
     tenantContextRepositoryProvider,
   ],
   exports: [
     DrizzleModule,
     businessRegistrationRepositoryProvider,
+    memberProvisioningRepositoryProvider,
     tenantContextRepositoryProvider,
   ],
 })

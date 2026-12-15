@@ -6,7 +6,10 @@ import {
   UpdateBranchHandler,
 } from './commands/branch.handlers.js';
 import { CreateTenantHandler } from './commands/create-tenant.handler.js';
-import { SetMemberRolesHandler } from './commands/member.handlers.js';
+import {
+  AddMemberHandler,
+  SetMemberRolesHandler,
+} from './commands/member.handlers.js';
 import { PlatformPolicy } from './platform.policy.js';
 import {
   ListBranchesHandler,
@@ -31,6 +34,7 @@ import { TenantsRepository } from './tenants.repository.js';
     UpdateBranchHandler,
     DeactivateBranchHandler,
     SetMemberRolesHandler,
+    AddMemberHandler,
     CreateTenantHandler,
     ListBranchesHandler,
     ListMembersHandler,

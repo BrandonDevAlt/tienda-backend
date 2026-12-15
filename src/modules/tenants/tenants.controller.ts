@@ -23,7 +23,10 @@ import {
   UpdateBranchCommand,
 } from './commands/branch.commands.js';
 import { CreateTenantCommand } from './commands/create-tenant.command.js';
-import { SetMemberRolesCommand } from './commands/member.commands.js';
+import {
+  AddMemberCommand,
+  SetMemberRolesCommand,
+} from './commands/member.commands.js';
 import { PlatformPolicy } from './platform.policy.js';
 import {
   ListBranchesQuery,
@@ -32,6 +35,7 @@ import {
 import { requireTenantId } from './tenant-scope.js';
 import { TenantPolicy } from './tenant.policy.js';
 import {
+  addMemberSchema,
   createBranchSchema,
   createTenantSchema,
   idParamSchema,
@@ -126,6 +130,22 @@ export class MembersController {
   ) {
     return this.queries.execute(
       new ListMembersQuery(requireTenantId(user), query),
+    );
+  }
+
+  @Post()
+  @Can(TenantPolicy, 'manage')
+  @ApiOperation({
+    summary:
+      'Agrega una persona al negocio sin correo (cuenta nueva: devuelve una contraseña temporal una sola vez)',
+  })
+  add(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body({ schema: addMemberSchema })
+    input: z.infer<typeof addMemberSchema>,
+  ) {
+    return this.commands.execute(
+      new AddMemberCommand(requireTenantId(user), input.email, input.roles),
     );
   }
 

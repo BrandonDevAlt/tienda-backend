@@ -93,6 +93,36 @@ export const setMemberRolesSchema = z
     }),
   );
 
+export const addMemberSchema = z
+  .object({
+    email: z
+      .email()
+      .trim()
+      .toLowerCase()
+      .meta(
+        doc(
+          'Correo de la persona (se guarda en minúsculas)',
+          'rosa@norte.demo',
+        ),
+      ),
+    roles: z
+      .array(z.enum(assignableRoles))
+      .min(1)
+      .max(assignableRoles.length)
+      .meta(
+        doc('Roles que tendrá: `admin`, `sales`, `production`, `delivery`', [
+          'sales',
+        ]),
+      ),
+  })
+  .meta(
+    model(
+      'AddMember',
+      'Agrega una persona al negocio sin enviar correo: si la cuenta es nueva, la respuesta trae una contraseña temporal',
+      { email: 'rosa@norte.demo', roles: ['sales'] },
+    ),
+  );
+
 export const listMembersSchema = paginationSchema;
 
 export const createTenantSchema = z

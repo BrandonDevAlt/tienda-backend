@@ -16,6 +16,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import type { AuthenticatedUser } from '../../shared/contracts/ports/user.port.js';
 import {
+  changePasswordSchema,
   forgotPasswordSchema,
   refreshTokenSchema,
   revokeTokenSchema,
@@ -26,6 +27,7 @@ import {
   verifyEmailSchema,
 } from './auth.schemas.js';
 import { AuthPolicy } from './auth.policy.js';
+import { ChangePasswordCommand } from './commands/change-password.command.js';
 import { SignInCommand } from './commands/sign-in.command.js';
 import { SignOutCommand } from './commands/sign-out.command.js';
 import { SignOutEverywhereCommand } from './commands/sign-out-everywhere.command.js';
@@ -168,6 +170,28 @@ export class AuthController {
   ): Promise<void> {
     await this.commands.execute(
       new ResetPasswordCommand(input.token, input.password),
+    );
+  }
+
+  @Post('password/change')
+  @Can(AuthPolicy, 'authenticated')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Cambia tu contraseña indicando la actual (sesión abierta)',
+  })
+  async changePassword(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body({ schema: changePasswordSchema })
+    input: z.infer<typeof changePasswordSchema>,
+  ): Promise<void> {
+    await this.commands.execute(
+      new ChangePasswordCommand(
+        user.id,
+        user.email,
+        input.currentPassword,
+        input.newPassword,
+      ),
     );
   }
 

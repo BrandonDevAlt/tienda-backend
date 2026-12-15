@@ -14,6 +14,7 @@ import {
   RevokeTokenHandler,
 } from './commands/token.handlers.js';
 import { SessionAuthProvider } from './session-auth.provider.js';
+import { ChangePasswordHandler } from './commands/change-password.handler.js';
 import { RequestPasswordResetHandler } from './commands/request-password-reset.handler.js';
 import { ResetPasswordHandler } from './commands/reset-password.handler.js';
 import { SendVerificationHandler } from './commands/send-verification.handler.js';
@@ -34,6 +35,7 @@ import { GetMeHandler } from './queries/get-me.handler.js';
     AppPasswordResetHandler,
     RequestPasswordResetHandler,
     ResetPasswordHandler,
+    ChangePasswordHandler,
     DrizzleAuthenticationStore,
     SessionAuthProvider,
     JwtAuthProvider,

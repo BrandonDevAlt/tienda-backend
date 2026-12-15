@@ -136,6 +136,26 @@ export const resetPasswordSchema = z
     ),
   );
 
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z
+      .string()
+      .min(1)
+      .max(128)
+      .meta(doc('Contraseña actual', 'la-clave-temporal')),
+    newPassword,
+  })
+  .meta(
+    model(
+      'ChangePassword',
+      'Cambia la contraseña de quien tiene la sesión abierta',
+      {
+        currentPassword: 'la-clave-temporal',
+        newPassword: 'una-clave-larga-123',
+      },
+    ),
+  );
+
 export const refreshTokenSchema = z
   .object({
     refreshToken: opaqueToken('Refresh token entregado por `POST /auth/token`'),

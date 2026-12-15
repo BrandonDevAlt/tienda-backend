@@ -7,3 +7,11 @@ export class SetMemberRolesCommand {
     readonly roles: TenantRole[],
   ) {}
 }
+
+export class AddMemberCommand {
+  constructor(
+    readonly tenantId: string,
+    readonly email: string,
+    readonly roles: TenantRole[],
+  ) {}
+}
