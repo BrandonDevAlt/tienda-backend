@@ -8,7 +8,10 @@ import {
 } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { API_TAG_DESCRIPTIONS } from './shared/docs/api-tags.js';
-import { TEXFLARE_FAVICON, TEXFLARE_SCALAR_CSS } from './shared/docs/scalar-theme.js';
+import {
+  TEXFLARE_FAVICON,
+  TEXFLARE_SCALAR_CSS,
+} from './shared/docs/scalar-theme.js';
 import { enrichDocument } from './shared/docs/openapi-enrich.js';
 import { docsBasicAuth } from './shared/common/middleware/docs-basic-auth.middleware.js';
 import { HttpExceptionFilter } from './shared/common/filters/http-exception.filter.js';
