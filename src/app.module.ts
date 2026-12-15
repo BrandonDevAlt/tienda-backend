@@ -25,6 +25,7 @@ import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { InventoryModule } from './modules/inventory/inventory.module.js';
 import { MaterialsModule } from './modules/materials/materials.module.js';
 import { SuppliersModule } from './modules/suppliers/suppliers.module.js';
+import { UserMetadataModule } from './modules/user-metadata/user-metadata.module.js';
 import { TenantsModule } from './modules/tenants/tenants.module.js';
 import { RequestIdMiddleware } from './shared/common/middleware/request-id.middleware.js';
 
@@ -90,6 +91,7 @@ import { RequestIdMiddleware } from './shared/common/middleware/request-id.middl
     AuditModule,
     TenantsModule,
     SuppliersModule,
+    UserMetadataModule,
     MaterialsModule,
     CatalogModule,
     CustomersModule,

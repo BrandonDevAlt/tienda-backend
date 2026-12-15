@@ -3,6 +3,7 @@ export const API_TAGS = {
   auth: 'Autenticación - Auth',
   platform: 'Plataforma - Platform Admin',
   branches: 'Sedes - Branches',
+  profile: 'Perfil - Profile',
   members: 'Equipo y roles - Members',
   suppliers: 'Proveedores - Suppliers',
   materials: 'Materia prima - Raw Materials',
@@ -28,6 +29,11 @@ export const API_TAG_DESCRIPTIONS: { name: string; description: string }[] = [
     name: API_TAGS.platform,
     description:
       'Operaciones de la plataforma, solo para el superadmin: alta de negocios (tenants) con su propietario.',
+  },
+  {
+    name: API_TAGS.profile,
+    description:
+      'Estado de interfaz del usuario autenticado (progreso de la guía de inicio…), guardado en `users.metadata`. Solo se aceptan las claves declaradas; cada una se valida con su esquema.',
   },
   {
     name: API_TAGS.branches,
