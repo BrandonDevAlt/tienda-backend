@@ -15,3 +15,19 @@ export class AddMemberCommand {
     readonly roles: TenantRole[],
   ) {}
 }
+
+export class RemoveMemberCommand {
+  constructor(
+    readonly tenantId: string,
+    readonly actorUserId: string,
+    readonly membershipId: string,
+  ) {}
+}
+
+export class ResetMemberPasswordCommand {
+  constructor(
+    readonly tenantId: string,
+    readonly actorUserId: string,
+    readonly membershipId: string,
+  ) {}
+}

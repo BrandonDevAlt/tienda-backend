@@ -25,6 +25,8 @@ import {
 import { CreateTenantCommand } from './commands/create-tenant.command.js';
 import {
   AddMemberCommand,
+  RemoveMemberCommand,
+  ResetMemberPasswordCommand,
   SetMemberRolesCommand,
 } from './commands/member.commands.js';
 import { PlatformPolicy } from './platform.policy.js';
@@ -163,6 +165,37 @@ export class MembersController {
   ): Promise<void> {
     await this.commands.execute(
       new SetMemberRolesCommand(requireTenantId(user), id, input.roles),
+    );
+  }
+
+  @Post(':id/reset-password')
+  @Can(TenantPolicy, 'manage')
+  @ApiOperation({
+    summary:
+      'Genera una contraseña temporal nueva (se devuelve una sola vez) y cierra las sesiones de esa persona; solo cuentas que pertenecen solo a este negocio',
+  })
+  resetPassword(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param({ schema: idParamSchema }) { id }: z.infer<typeof idParamSchema>,
+  ) {
+    return this.commands.execute(
+      new ResetMemberPasswordCommand(requireTenantId(user), user.id, id),
+    );
+  }
+
+  @Delete(':id')
+  @Can(TenantPolicy, 'manage')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary:
+      'Quita a una persona del negocio (no al propietario ni a ti mismo); su cuenta y sus datos históricos se conservan',
+  })
+  async remove(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param({ schema: idParamSchema }) { id }: z.infer<typeof idParamSchema>,
+  ): Promise<void> {
+    await this.commands.execute(
+      new RemoveMemberCommand(requireTenantId(user), user.id, id),
     );
   }
 }

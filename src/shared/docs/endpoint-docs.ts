@@ -197,6 +197,26 @@ export const ENDPOINT_DOCS: Record<string, EndpointDoc> = {
     example:
       'PUT /api/v1/members/{id}/roles\n{ "roles": ["sales", "delivery"] }',
   },
+  [`POST ${base}/members/{id}/reset-password`]: {
+    intro:
+      'Genera una contraseña temporal nueva para quien olvidó la suya y cierra sus sesiones abiertas. La contraseña se devuelve una sola vez. No funciona con el propietario, con uno mismo ni con cuentas que también pertenecen a otros negocios (esas usan "Olvidé mi contraseña").',
+    needs: [
+      ...common,
+      'Rol propietario o `admin`',
+      'Miembro existente (`GET /members`, usa su `membershipId`)',
+    ],
+    example: 'POST /api/v1/members/{id}/reset-password',
+  },
+  [`DELETE ${base}/members/{id}`]: {
+    intro:
+      'Quita a una persona del negocio. Pierde el acceso de inmediato; la cuenta y los registros históricos se conservan. No aplica al propietario ni a uno mismo.',
+    needs: [
+      ...common,
+      'Rol propietario o `admin`',
+      'Miembro existente (`GET /members`, usa su `membershipId`)',
+    ],
+    example: 'DELETE /api/v1/members/{id}',
+  },
   // ----------------------------------------------------------- User metadata
   [`GET ${base}/me/metadata`]: {
     intro:
@@ -519,6 +539,12 @@ export const ENDPOINT_DOCS: Record<string, EndpointDoc> = {
     example: 'POST /api/v1/orders/{id}/deliver-authorized',
   },
   // ---------------------------------------------------------- Production
+  [`GET ${base}/recipes`]: {
+    intro:
+      'Lista las variantes que ya tienen receta, con producto, talle, color y materiales por unidad. Admite `search` por producto, SKU, talle o color.',
+    needs: [...common],
+    example: 'GET /api/v1/recipes?search=camiseta&page=1',
+  },
   [`GET ${base}/recipes/{variantId}`]: {
     intro: 'Receta (BOM) de una variante: cuánto material lleva cada unidad.',
     needs: [...common, variant],

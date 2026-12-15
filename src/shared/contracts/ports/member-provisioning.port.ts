@@ -21,7 +21,27 @@ export interface ProvisionedMember {
  */
 export interface MemberProvisioningPort {
   provision(input: ProvisionMemberInput): Promise<ProvisionedMember>;
+  /** Removes the membership (and its roles) and closes that person's sessions in the business. */
+  remove(input: MemberTarget): Promise<MemberRemoveResult>;
+  /**
+   * Replaces the password of a person who only belongs to this business and
+   * closes all their sessions. Accounts shared with other businesses are never touched.
+   */
+  resetPassword(
+    input: MemberTarget & { passwordHash: string },
+  ): Promise<MemberResetResult>;
 }
+
+export interface MemberTarget {
+  tenantId: string;
+  membershipId: string;
+  /** The admin acting; they cannot remove or reset themselves. */
+  actorUserId: string;
+}
+
+export type MemberRemoveResult = 'removed' | 'not_found' | 'owner' | 'self';
+export type MemberResetResult =
+  'reset' | 'not_found' | 'owner' | 'self' | 'shared_account';
 
 export class MemberAlreadyInTenantError extends Error {
   constructor() {

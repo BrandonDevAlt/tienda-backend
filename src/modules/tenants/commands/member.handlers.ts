@@ -13,7 +13,12 @@ import {
   type MemberProvisioningPort,
 } from '../../../shared/contracts/ports/member-provisioning.port.js';
 import { TenantsRepository } from '../tenants.repository.js';
-import { AddMemberCommand, SetMemberRolesCommand } from './member.commands.js';
+import {
+  AddMemberCommand,
+  RemoveMemberCommand,
+  ResetMemberPasswordCommand,
+  SetMemberRolesCommand,
+} from './member.commands.js';
 
 @CommandHandler(SetMemberRolesCommand)
 export class SetMemberRolesHandler implements ICommandHandler<SetMemberRolesCommand> {
@@ -80,5 +85,76 @@ export class AddMemberHandler implements ICommandHandler<AddMemberCommand> {
       }
       throw error;
     }
+  }
+}
+
+@CommandHandler(RemoveMemberCommand)
+export class RemoveMemberHandler implements ICommandHandler<RemoveMemberCommand> {
+  constructor(
+    @Inject(MEMBER_PROVISIONING_PORT)
+    private readonly provisioning: MemberProvisioningPort,
+  ) {}
+
+  async execute(command: RemoveMemberCommand): Promise<void> {
+    const result = await this.provisioning.remove({
+      tenantId: command.tenantId,
+      membershipId: command.membershipId,
+      actorUserId: command.actorUserId,
+    });
+    if (result === 'not_found') {
+      throw new NotFoundException('Miembro no encontrado');
+    }
+    if (result === 'owner') {
+      throw new UnprocessableEntityException(
+        'El propietario no se puede quitar del negocio',
+      );
+    }
+    if (result === 'self') {
+      throw new UnprocessableEntityException(
+        'No puedes quitarte a ti mismo del negocio',
+      );
+    }
+  }
+}
+
+/** Issues a new temporary password, shown once, when someone lost theirs. */
+@CommandHandler(ResetMemberPasswordCommand)
+export class ResetMemberPasswordHandler implements ICommandHandler<ResetMemberPasswordCommand> {
+  constructor(
+    @Inject(MEMBER_PROVISIONING_PORT)
+    private readonly provisioning: MemberProvisioningPort,
+    @Inject(PasswordHasher)
+    private readonly passwordHasher: Pick<PasswordHasher, 'hash'>,
+  ) {}
+
+  async execute(command: ResetMemberPasswordCommand) {
+    const temporaryPassword = randomBytes(12).toString('base64url');
+    const result = await this.provisioning.resetPassword({
+      tenantId: command.tenantId,
+      membershipId: command.membershipId,
+      actorUserId: command.actorUserId,
+      passwordHash: await this.passwordHasher.hash(temporaryPassword),
+    });
+
+    if (result === 'not_found') {
+      throw new NotFoundException('Miembro no encontrado');
+    }
+    if (result === 'owner') {
+      throw new UnprocessableEntityException(
+        'La contraseña del propietario no se puede restablecer desde aquí',
+      );
+    }
+    if (result === 'self') {
+      throw new UnprocessableEntityException(
+        'Para cambiar tu contraseña usa "Cambiar contraseña" en tu cuenta',
+      );
+    }
+    if (result === 'shared_account') {
+      throw new UnprocessableEntityException(
+        'Esa cuenta también pertenece a otros negocios. La persona debe usar "Olvidé mi contraseña".',
+      );
+    }
+
+    return { temporaryPassword };
   }
 }

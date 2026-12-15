@@ -8,6 +8,8 @@ import {
 import { CreateTenantHandler } from './commands/create-tenant.handler.js';
 import {
   AddMemberHandler,
+  RemoveMemberHandler,
+  ResetMemberPasswordHandler,
   SetMemberRolesHandler,
 } from './commands/member.handlers.js';
 import { PlatformPolicy } from './platform.policy.js';
@@ -35,6 +37,8 @@ import { TenantsRepository } from './tenants.repository.js';
     DeactivateBranchHandler,
     SetMemberRolesHandler,
     AddMemberHandler,
+    RemoveMemberHandler,
+    ResetMemberPasswordHandler,
     CreateTenantHandler,
     ListBranchesHandler,
     ListMembersHandler,
