@@ -11,6 +11,7 @@ import {
 import { MAIL_PORT } from '../contracts/ports/mail.port.js';
 import type { Env } from '../config/env.schema.js';
 import { BrevoMailTransport } from './brevo.transport.js';
+import { MailjetMailTransport } from './mailjet.transport.js';
 import { NestMailAdapter } from './mail.adapter.js';
 
 function createTransport(config: ConfigService<Env, true>): MailTransport {
@@ -18,6 +19,11 @@ function createTransport(config: ConfigService<Env, true>): MailTransport {
     case 'brevo':
       return new BrevoMailTransport({
         apiKey: config.getOrThrow<string>('BREVO_API_KEY'),
+      });
+    case 'mailjet':
+      return new MailjetMailTransport({
+        apiKey: config.getOrThrow<string>('MAILJET_API_KEY'),
+        apiSecret: config.getOrThrow<string>('MAILJET_API_SECRET'),
       });
     case 'smtp':
       return new SmtpTransport({ url: config.getOrThrow<string>('SMTP_URL') });

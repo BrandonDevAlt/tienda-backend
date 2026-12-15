@@ -47,6 +47,21 @@ describe('envSchema', () => {
     expect(result.success).toBe(false);
   });
 
+  it('requires both Mailjet keys whenever the Mailjet provider is selected', () => {
+    const base = { ...validDevelopmentEnv, MAIL_PROVIDER: 'mailjet' };
+    expect(envSchema.safeParse(base).success).toBe(false);
+    expect(envSchema.safeParse({ ...base, MAILJET_API_KEY: 'k' }).success).toBe(
+      false,
+    );
+    expect(
+      envSchema.safeParse({
+        ...base,
+        MAILJET_API_KEY: 'k',
+        MAILJET_API_SECRET: 's',
+      }).success,
+    ).toBe(true);
+  });
+
   it('requires a Brevo API key whenever the Brevo provider is selected', () => {
     const missing = envSchema.safeParse({
       ...validDevelopmentEnv,

@@ -38,9 +38,11 @@ export const envSchema = z
     JWT_ACCESS_TTL: duration.default('15m'),
     JWT_REFRESH_TTL: duration.default('7d'),
     COOKIE_SECURE: booleanFromEnv,
-    MAIL_PROVIDER: z.enum(['log', 'smtp', 'brevo']).default('log'),
+    MAIL_PROVIDER: z.enum(['log', 'smtp', 'brevo', 'mailjet']).default('log'),
     SMTP_URL: z.url().optional(),
     BREVO_API_KEY: z.string().min(1).optional(),
+    MAILJET_API_KEY: z.string().min(1).optional(),
+    MAILJET_API_SECRET: z.string().min(1).optional(),
     MAIL_FROM: z.email().default('no-reply@example.com'),
     APP_URL: z.url().default('http://localhost:5173'),
     CORS_ORIGINS: z.string().default('http://localhost:5173'),
@@ -118,6 +120,18 @@ export const envSchema = z
         message: 'BREVO_API_KEY is required when MAIL_PROVIDER is brevo',
         path: ['BREVO_API_KEY'],
       });
+    }
+
+    if (env.MAIL_PROVIDER === 'mailjet') {
+      for (const key of ['MAILJET_API_KEY', 'MAILJET_API_SECRET'] as const) {
+        if (!env[key]) {
+          context.addIssue({
+            code: 'custom',
+            message: `${key} is required when MAIL_PROVIDER is mailjet`,
+            path: [key],
+          });
+        }
+      }
     }
   });
 

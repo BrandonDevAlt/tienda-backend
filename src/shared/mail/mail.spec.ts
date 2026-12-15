@@ -7,6 +7,7 @@ import {
   type MailTransport,
 } from '@nestjs/mail';
 import { BrevoMailTransport } from './brevo.transport.js';
+import { MailjetMailTransport } from './mailjet.transport.js';
 import { NestMailAdapter } from './mail.adapter.js';
 
 async function createAdapter(transport: MailTransport) {
@@ -118,5 +119,87 @@ describe('BrevoMailTransport', () => {
         context: { url: 'https://app.tienda.test/x' },
       }),
     ).rejects.toThrow(/Brevo rejected the message \(401\)/);
+  });
+});
+
+describe('MailjetMailTransport', () => {
+  it('posts the rendered message to the Mailjet Send API over HTTPS', async () => {
+    const fetchMock = vi.fn<typeof globalThis.fetch>(() =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            Messages: [{ Status: 'success', To: [{ MessageID: 42 }] }],
+          }),
+          { status: 200 },
+        ),
+      ),
+    );
+    const adapter = await createAdapter(
+      new MailjetMailTransport({
+        apiKey: 'key',
+        apiSecret: 'secret',
+        fetch: fetchMock,
+      }),
+    );
+
+    await adapter.send({
+      to: 'owner@tienda.test',
+      subject: 'Verifica tu correo electrónico',
+      template: 'email-verification',
+      context: { url: 'https://app.tienda.test/verify-email?token=abc' },
+    });
+
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(url).toBe('https://api.mailjet.com/v3.1/send');
+    expect(init?.headers).toMatchObject({
+      authorization: `Basic ${Buffer.from('key:secret').toString('base64')}`,
+    });
+    const body = JSON.parse(init?.body as string) as {
+      Messages: Record<string, unknown>[];
+    };
+    expect(body.Messages[0]).toMatchObject({
+      From: { Email: 'no-reply@tienda.test', Name: 'Texflare' },
+      To: [{ Email: 'owner@tienda.test' }],
+      Subject: 'Verifica tu correo electrónico',
+    });
+    expect(String(body.Messages[0]?.HTMLPart)).toContain(
+      'verify-email?token=abc',
+    );
+  });
+
+  it('fails when Mailjet rejects the message, even with a per-message error', async () => {
+    const fetchMock = vi.fn<typeof globalThis.fetch>(() =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            Messages: [
+              {
+                Status: 'error',
+                Errors: [{ ErrorMessage: 'Sender not verified' }],
+              },
+            ],
+          }),
+          { status: 400 },
+        ),
+      ),
+    );
+    const adapter = await createAdapter(
+      new MailjetMailTransport({
+        apiKey: 'key',
+        apiSecret: 'secret',
+        fetch: fetchMock,
+      }),
+    );
+
+    await expect(
+      adapter.send({
+        to: 'owner@tienda.test',
+        subject: 's',
+        template: 'password-reset',
+        context: { url: 'https://app.tienda.test/x' },
+      }),
+    ).rejects.toThrow(
+      /Mailjet rejected the message \(400\): Sender not verified/,
+    );
   });
 });
